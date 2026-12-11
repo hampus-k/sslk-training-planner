@@ -7,8 +7,8 @@
 // * Första admin skapas från ADMIN_USERNAME/ADMIN_PASSWORD när det inte finns
 //   några användare alls.
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import type { HttpRequest } from '@azure/functions';
-import { ValidationError } from './model';
+import type { IncomingMessage } from 'node:http';
+import { ValidationError } from './model.js';
 
 export type Role = 'admin' | 'tranare';
 export const ROLES: readonly Role[] = ['admin', 'tranare'];
@@ -78,8 +78,8 @@ export function readToken(token: string, now = Date.now()): string | null {
   }
 }
 
-export function tokenFromRequest(req: HttpRequest): string | null {
-  const header = req.headers.get('cookie') ?? '';
+export function tokenFromRequest(req: IncomingMessage): string | null {
+  const header = req.headers.cookie ?? '';
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=');
     if (k === COOKIE) return decodeURIComponent(v.join('='));
@@ -88,16 +88,17 @@ export function tokenFromRequest(req: HttpRequest): string | null {
 }
 
 /** Secure-flaggan sätts överallt utom lokalt (http://localhost). */
-function cookieAttrs(req: HttpRequest): string {
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+function cookieAttrs(req: IncomingMessage): string {
+  const fwd = req.headers['x-forwarded-host'];
+  const host = (Array.isArray(fwd) ? fwd[0] : fwd) ?? req.headers.host ?? '';
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || isLocal();
   return `Path=/; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
 }
 
-export const loginCookie = (req: HttpRequest, token: string) =>
+export const loginCookie = (req: IncomingMessage, token: string) =>
   `${COOKIE}=${token}; ${cookieAttrs(req)}; Max-Age=${SESSION_DAYS * 86400}`;
 
-export const logoutCookie = (req: HttpRequest) => `${COOKIE}=; ${cookieAttrs(req)}; Max-Age=0`;
+export const logoutCookie = (req: IncomingMessage) => `${COOKIE}=; ${cookieAttrs(req)}; Max-Age=0`;
 
 // ---------- Validering ----------
 

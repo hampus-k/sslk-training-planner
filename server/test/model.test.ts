@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseExercise, parseSession, parseYoutubeId, ValidationError } from '../src/lib/model';
+import { parseExercise, parseSession, parseYoutubeId, ValidationError } from '../src/model.js';
 
 const valid = {
   date: '2026-12-12', start: '09:30', end: '11:30', place: 'Södra berget',

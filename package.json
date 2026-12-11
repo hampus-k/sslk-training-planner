@@ -2,16 +2,18 @@
   "name": "sslk-pass",
   "private": true,
   "description": "SSLK Pass – träningsplanering för Sundsvalls slalomklubb",
-  "engines": { "node": ">=20" },
+  "type": "module",
+  "engines": { "node": ">=24" },
   "scripts": {
-    "postinstall": "npm install --prefix api && npm install --prefix app",
-    "start": "node scripts/dev.mjs",
-    "test": "npm test --prefix api && npm test --prefix app",
-    "reset": "node -e \"require('fs').rmSync('.azurite',{recursive:true,force:true});console.log('Lokal data raderad')\""
+    "postinstall": "npm install --prefix server && npm install --prefix app",
+    "build": "npm run build --prefix app && npm run build --prefix server",
+    "start": "npm run build && node scripts/start.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "npm test --prefix server && npm test --prefix app",
+    "package:azure": "node scripts/package-azure.mjs",
+    "reset": "node -e \"require('fs').rmSync('.data',{recursive:true,force:true});console.log('Lokal data raderad')\""
   },
   "devDependencies": {
-    "@azure/static-web-apps-cli": "^2.0.2",
-    "azure-functions-core-tools": "^4.0.6610",
-    "azurite": "^3.33.0"
+    "fflate": "^0.8.2"
   }
 }

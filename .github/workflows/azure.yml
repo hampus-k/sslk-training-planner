@@ -1,0 +1,48 @@
+name: Test och publicering
+
+# Testerna körs vid varje push. Publiceringen till Azure körs vid push till main
+# när hemligheten AZURE_WEBAPP_PUBLISH_PROFILE och variabeln AZURE_WEBAPP_NAME
+# finns (se README), eller för hand: Actions → "Test och publicering" → Run workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run package:azure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sslk-pass-azure
+          path: release/sslk-pass-azure
+
+  publicera:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HAS_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
+    steps:
+      - name: Kontrollera inställningar
+        if: env.HAS_PROFILE != 'true' || vars.AZURE_WEBAPP_NAME == ''
+        run: echo "::notice::Publicering hoppas över – AZURE_WEBAPP_PUBLISH_PROFILE eller AZURE_WEBAPP_NAME saknas (se README)."
+      - uses: actions/download-artifact@v4
+        if: env.HAS_PROFILE == 'true' && vars.AZURE_WEBAPP_NAME != ''
+        with:
+          name: sslk-pass-azure
+          path: publicera
+      - uses: azure/webapps-deploy@v3
+        if: env.HAS_PROFILE == 'true' && vars.AZURE_WEBAPP_NAME != ''
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publicera

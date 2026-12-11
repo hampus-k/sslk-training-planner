@@ -1,10 +1,8 @@
 node_modules/
 dist/
-api/local.settings.json
+build-test/
+release/
+.data/
 *.xlsx
-.DS_Store
-__azurite*
-__blobstorage__/
-__queuestorage__/
 *.tsbuildinfo
-.azurite/
+.DS_Store

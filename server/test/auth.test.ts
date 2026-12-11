@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createToken, hashPassword, parseNewUser, readToken, verifyPassword } from '../src/lib/auth';
-import { ValidationError } from '../src/lib/model';
+import { createToken, hashPassword, parseNewUser, readToken, verifyPassword } from '../src/auth.js';
+import { ValidationError } from '../src/model.js';
 
 test('lösenord hashas och verifieras', () => {
   const h = hashPassword('hemligt1');

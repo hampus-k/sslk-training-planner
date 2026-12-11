@@ -2,50 +2,23 @@
 
 Träningsplanering för Sundsvalls slalomklubb, U12–U16.
 
-- **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. De behöver inte logga in.
-- **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, en kort beskrivning och övningar ur övningsbanken. Varje övning kan få en egen text (syfte, antal åk osv.). Pass kan sparas som utkast eller publiceras.
+- **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
+- **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, kort beskrivning och övningar ur övningsbanken, med en egen text per övning. Pass kan sparas som utkast eller publiceras.
+- **Admin** kan dessutom lägga till och ta bort användare (sidan *Användare*).
 - **Övningsbanken** innehåller YouTube-videorna från säsongsplaneringen och går att utöka i appen.
 
 ## Struktur
 
 ```
-app/        Frontend: React + Vite + TypeScript (mobil först, fungerar på dator)
-api/        Azure Functions (Node 20, TypeScript): /api/sessions, /api/exercises, /api/templates
-data/       seed.json – övningsbank och passmallar importerade från Excel
-scripts/    import_excel.py – läser cellkommentarerna i säsongsplaneringen
-.github/    GitHub Actions: test + publicering till Azure Static Web Apps
+app/        Webbappen: React + Vite + TypeScript (mobil först, fungerar på dator)
+server/     Node-server (inga ramverk): API, inloggning och webbappen. Data i SQLite (node:sqlite).
+data/       seed.json – övningsbank och passmallar, fylls i automatiskt första gången
+scripts/    start, utveckling, Azure-paket och import från Excel
 ```
 
-Datan ligger i Azure Table Storage (tabellerna `Sessions`, `Exercises` och `Templates`).
-Åkarnas gruppval sparas bara i webbläsaren. Appen lagrar inga uppgifter om barnen.
-
-Videor bäddas in via `youtube-nocookie.com` och laddas först när man trycker på dem.
-
-## Publicera på Azure (första gången)
-
-1. **Lagringskonto:** skapa ett Storage account (Standard, LRS) i Azure-portalen. Kopiera dess *Connection string* under *Access keys*.
-2. **Static Web App:** skapa en Static Web App (gratisnivån räcker).
-   - Välj GitHub som källa och peka ut detta repo och grenen `main`.
-   - Build presets: *Custom*, App location `app`, Api location `api`, Output location `dist`.
-
-   Azure lägger då till secret-värdet `AZURE_STATIC_WEB_APPS_API_TOKEN` i repot. Det finns redan ett workflow här (`.github/workflows/azure-static-web-apps.yml`), så ta bort det extra workflow som Azure skapar.
-3. **Miljövariabler:** under *Settings → Environment variables* i Static Web App, lägg till:
-   - `STORAGE_CONNECTION_STRING` – connection string från steg 1
-   - `ADMIN_USERNAME` – första admins användarnamn, t.ex. `hampus`
-   - `ADMIN_PASSWORD` – första admins lösenord (används bara vid allra första inloggningen)
-   - `SESSION_SECRET` – en lång slumpmässig text, minst 16 tecken. Används för att signera inloggningen; byts den loggas alla ut.
-4. **Fyll övningsbanken:**
-   ```bash
-   cd api && npm ci
-   STORAGE_CONNECTION_STRING="<connection string>" npm run seed
-   ```
-5. **Logga in som admin:** öppna appen, gå till *Tränare* och logga in med `ADMIN_USERNAME`/`ADMIN_PASSWORD`. Första gången skapas admin-kontot. Gå sedan till *Användare* och lägg till tränarna. Byt gärna ditt eget lösenord där också.
-
-Därefter publiceras varje push till `main` automatiskt. Pull requests får en egen förhandsadress.
+Kräver **Node.js 24**. Servern har inga beroenden i drift: den buntas till en fil (`server.mjs`).
 
 ## Köra lokalt
-
-Kräver bara [Node.js 20 eller nyare](https://nodejs.org) och git. Allt annat (lagringsemulator, Functions och SWA CLI) installeras i projektet.
 
 ```bash
 git clone https://github.com/hampus-k/sslk-training-planner.git
@@ -54,11 +27,79 @@ npm install
 npm start
 ```
 
-Öppna http://localhost:4280. Första starten fyller övningsbanken automatiskt. Det du skapar sparas i mappen `.azurite/` mellan körningar. `npm run reset` raderar det.
+Öppna http://localhost:8080 och logga in under *Tränare* med **admin / admin**.
 
-**Logga in lokalt:** gå till *Tränare* och logga in med `admin` / `admin`. Under *Användare* kan du lägga till fler.
+- Data sparas i `.data/` mellan körningar. `npm run reset` raderar den.
+- `npm run dev` startar med snabb omladdning på http://localhost:5173 (för att ändra i koden).
+- `npm test` kör alla tester.
 
-Tester: `npm test`
+## Azure (App Service, samma upplägg som psl-timing)
+
+Appen körs som en vanlig webbapp i App Service-planen **ASP-Bytesmarknad** (Windows, B1) och sparar
+sin data i en SQLite-fil under `D:\home\data`, som ligger kvar vid omstart och ny version. Inget
+lagringskonto behövs.
+
+### 1. Skapa webbappen
+
+Portalen → **Skapa en resurs** → **Webbapp**:
+
+| Fält | Värde |
+|---|---|
+| Resursgrupp | Bytesmarknad |
+| Namn | `sslk-pass` (blir sslk-pass.azurewebsites.net) |
+| Publicera | Kod |
+| Körningsstack | Node 24 LTS |
+| Operativsystem | Windows |
+| Region | Samma som planen (North Europe) |
+| App Service-plan | ASP-Bytesmarknad |
+
+### 2. Inställningar
+
+**Konfiguration → Allmänna inställningar:** Always on *På*, Plattform *64 bitar*,
+SCM Basic Auth Publishing Credentials *På* (behövs för GitHub Actions). Kör en instans.
+
+**Inställningar → Miljövariabler:**
+
+| Namn | Värde |
+|---|---|
+| `ADMIN_USERNAME` | första admins användarnamn, t.ex. `hampus` |
+| `ADMIN_PASSWORD` | första admins lösenord (används bara när det inte finns några användare) |
+| `SESSION_SECRET` | minst 16 slumpmässiga tecken. Byts den loggas alla ut. |
+| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false` (paketet är färdigbyggt) |
+| `WEBSITE_NODE_DEFAULT_VERSION` | `~24` |
+
+### 3. Publicera med GitHub Actions
+
+1. Webbappen → **Översikt** → **Ladda ned publiceringsprofil**.
+2. GitHub → repot → *Settings → Secrets and variables → Actions*:
+   - **Secret** `AZURE_WEBAPP_PUBLISH_PROFILE`: hela innehållet i filen.
+   - **Variable** `AZURE_WEBAPP_NAME`: `sslk-pass`.
+3. *Actions* → **Test och publicering** → **Run workflow**.
+
+Därefter publiceras varje push till `main` automatiskt (efter att testerna gått igenom).
+
+**För hand:** `npm run package:azure` ger `release/sslk-pass-azure.zip`. Dra den till
+`https://sslk-pass.scm.azurewebsites.net/ZipDeployUI`.
+
+### 4. Logga in
+
+Öppna `https://sslk-pass.azurewebsites.net`, gå till *Tränare* och logga in med
+`ADMIN_USERNAME`/`ADMIN_PASSWORD`. Admin-kontot skapas då. Lägg till tränarna under *Användare*.
+
+Övningsbanken (32 övningar och 9 passmallar) fylls i automatiskt vid första starten.
+
+### Felsökning
+
+- **Loggar:** appen → Övervakning → Loggström, eller `D:\home\site\wwwroot\iisnode\` via Kudu.
+- **Säkerhetskopior:** en kopia av databasen per dag i `D:\home\data\backup` (14 dagar sparas).
+- **Glömt admin-lösenord:** en annan admin kan sätta nytt. Annars: Kudu → ta bort `D:\home\data\sslk-pass.db`
+  (då försvinner även passen – ta en kopia först) eller be om hjälp att ändra i filen.
+
+## Inloggning
+
+- Lösenord sparas som scrypt-hash. Inloggningen hålls i en signerad HttpOnly-cookie i 30 dagar.
+- Användaren slås upp vid varje anrop, så en borttagen användare loggas ut direkt.
+- Admin kan inte ta bort sig själv eller ta bort sin egen admin-roll.
 
 ## Uppdatera övningsbanken från Excel
 
@@ -66,29 +107,15 @@ Tester: `npm test`
 python3 -I scripts/import_excel.py "Säsongsplanering_U14_2026-27.xlsx" data/seed.json
 ```
 
-```bash
-cd api && STORAGE_CONNECTION_STRING="..." npm run seed
-```
+`seed.json` läses bara in när övningsbanken är tom. Nya övningar läggs annars enklast till i appen.
 
-Skriptet läser Blad2:
+Skriptet läser cellkommentarerna i Blad2:
 - Övningar under rad 15 får kategori efter kolumn (fram–bak, sida–sida, upp–ned, rotation).
 - Passbeskrivningar på rad 2–10 blir passmallar.
-- Dubbletter slås ihop på YouTube-id.
-- Google-omdirigeringslänkar packas upp.
-- Kända stavfel rättas.
+- Dubbletter slås ihop på YouTube-id, Google-omdirigeringslänkar packas upp och kända stavfel rättas.
 
-Seed skriver över övningar och mallar med samma id, men rör aldrig passen.
-
-**Att göra efter första importen:** fem videor förekommer bara i passbeskrivningarna och saknar namn i arket. De heter t.ex. *Övning nr 20 i spellistan*. Ge dem namn under *Övningar → Namnge övningen*.
-
-## Inloggning
-
-Tränare och admin loggar in med användarnamn och lösenord. Åkare loggar aldrig in.
-
-- **Admin** kan allt som tränare kan, och dessutom lägga till och ta bort användare, sätta nytt lösenord och ändra roll (sidan *Användare*).
-- Lösenord sparas som scrypt-hash i tabellen `Users`. Inloggningen hålls i en signerad HttpOnly-cookie i 30 dagar.
-- Första admin skapas automatiskt vid första inloggningen med `ADMIN_USERNAME`/`ADMIN_PASSWORD`, men bara om det inte finns några användare alls.
-- Glömt admin-lösenordet? En annan admin kan sätta ett nytt. Finns ingen annan: ta bort raden i tabellen `Users` (t.ex. med Azure Storage Explorer), så gäller `ADMIN_USERNAME`/`ADMIN_PASSWORD` igen.
+Fem videor finns bara i passbeskrivningarna och saknar namn (t.ex. *Övning nr 20 i spellistan*).
+Ge dem namn under *Övningar → Namnge övningen*.
 
 ## API
 
@@ -96,7 +123,7 @@ Tränare och admin loggar in med användarnamn och lösenord. Åkare loggar aldr
 |---|---|---|
 | POST | `/api/auth/login`, `/api/auth/logout` | alla |
 | GET | `/api/auth/me` | alla |
-| GET | `/api/sessions?group=U14`, `/api/sessions/{id}` | alla (utkast endast inloggade) |
+| GET | `/api/sessions?group=U14`, `/api/sessions/{id}` | alla (utkast bara inloggade) |
 | POST, PUT, DELETE | `/api/sessions[/{id}]` | tränare, admin |
 | GET | `/api/exercises` | alla |
 | POST, PUT, DELETE | `/api/exercises[/{id}]` | tränare, admin |
