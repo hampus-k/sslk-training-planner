@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseExercise, parseSession, parseYoutubeId, ValidationError } from '../src/lib/model';
+
+const valid = {
+  date: '2026-12-12', start: '09:30', end: '11:30', place: 'Södra berget',
+  groups: ['U16', 'U14'], title: 'Fram-bak', description: '', published: true,
+  exercises: [{ exerciseId: 'swiss-drill', text: 'Syfte' }],
+};
+
+test('giltigt pass tolkas och grupper sorteras', () => {
+  const s = parseSession(valid, 'abc');
+  assert.deepEqual(s.groups, ['U14', 'U16']);
+  assert.equal(s.exercises[0].text, 'Syfte');
+});
+
+test('ogiltiga pass avvisas', () => {
+  for (const bad of [
+    { ...valid, date: '2026-02-30' },
+    { ...valid, end: '09:00' },
+    { ...valid, groups: [] },
+    { ...valid, groups: ['U99'] },
+    { ...valid, title: '  ' },
+    { ...valid, exercises: [{ exerciseId: '../x' }] },
+  ]) {
+    assert.throws(() => parseSession(bad, 'abc'), ValidationError, JSON.stringify(bad));
+  }
+});
+
+test('YouTube-id ur olika länkformat', () => {
+  const id = 'fyrENHXtIcA';
+  for (const url of [
+    id,
+    `https://www.youtube.com/watch?v=${id}&list=PLx&index=37`,
+    `https://youtu.be/${id}?t=3`,
+    `https://m.youtube.com/shorts/${id}`,
+    `https://www.google.com/url?q=https://www.youtube.com/watch?v%3D${id}%26list%3DPL&sa=D`,
+  ]) {
+    assert.equal(parseYoutubeId(url), id, url);
+  }
+  assert.equal(parseYoutubeId('https://evil.example/watch?v=fyrENHXtIcA'), null);
+});
+
+test('övning kräver giltig video och kända kategorier', () => {
+  const ex = parseExercise({ name: 'Swiss', youtube: 'https://youtu.be/s-AEEhmZBk4', categories: ['fram-bak'] }, 'x');
+  assert.equal(ex.youtubeId, 's-AEEhmZBk4');
+  assert.throws(() => parseExercise({ name: 'X', youtube: 'nope', categories: [] }, 'x'), ValidationError);
+  assert.throws(() => parseExercise({ name: 'X', youtube: 's-AEEhmZBk4', categories: ['fel'] }, 'x'), ValidationError);
+});

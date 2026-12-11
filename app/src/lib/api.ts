@@ -1,0 +1,96 @@
+export const GROUPS = ['U12', 'U14', 'U16'] as const;
+export type Group = (typeof GROUPS)[number];
+
+export const CATEGORIES = [
+  { id: 'fram-bak', label: 'Fram–bak' },
+  { id: 'sida-sida', label: 'Sida–sida' },
+  { id: 'upp-ned', label: 'Upp–ned' },
+  { id: 'rotation', label: 'Rotation' },
+  { id: 'inspiration', label: 'Inspiration' },
+] as const;
+export type Category = (typeof CATEGORIES)[number]['id'];
+
+export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+
+export interface Exercise {
+  id: string;
+  name: string;
+  youtubeId: string;
+  categories: Category[];
+  description: string;
+  needsName?: boolean;
+}
+
+export interface SessionExercise {
+  exerciseId: string;
+  text: string;
+}
+
+export interface Session {
+  id: string;
+  date: string;
+  start: string;
+  end: string;
+  place: string;
+  groups: Group[];
+  title: string;
+  description: string;
+  exercises: SessionExercise[];
+  published: boolean;
+}
+
+export type SessionInput = Omit<Session, 'id'>;
+
+export interface Template {
+  id: string;
+  title: string;
+  focus: string;
+  description: string;
+  exercises: SessionExercise[];
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: 'same-origin',
+  });
+  if (!res.ok) {
+    let message = `Fel ${res.status}`;
+    try {
+      message = (await res.json()).error ?? message;
+    } catch {
+      /* inget JSON-svar */
+    }
+    if (res.status === 401 || res.status === 403) message = 'Du behöver vara inloggad som tränare';
+    throw new ApiError(res.status, message);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+export const api = {
+  sessions: (group?: Group) => request<Session[]>('GET', `/api/sessions${group ? `?group=${group}` : ''}`),
+  session: (id: string) => request<Session>('GET', `/api/sessions/${encodeURIComponent(id)}`),
+  createSession: (s: SessionInput) => request<Session>('POST', '/api/sessions', s),
+  updateSession: (id: string, s: SessionInput) => request<Session>('PUT', `/api/sessions/${encodeURIComponent(id)}`, s),
+  deleteSession: (id: string) => request<void>('DELETE', `/api/sessions/${encodeURIComponent(id)}`),
+  exercises: () => request<Exercise[]>('GET', '/api/exercises'),
+  createExercise: (e: ExerciseInput) => request<Exercise>('POST', '/api/exercises', e),
+  updateExercise: (id: string, e: ExerciseInput) => request<Exercise>('PUT', `/api/exercises/${encodeURIComponent(id)}`, e),
+  deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
+  templates: () => request<Template[]>('GET', '/api/templates'),
+};
+
+export interface ExerciseInput {
+  name: string;
+  youtube: string;
+  categories: Category[];
+  description: string;
+}

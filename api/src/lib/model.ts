@@ -1,0 +1,162 @@
+// Datamodell och validering. Allt som kommer in från klienten passerar här.
+
+export const GROUPS = ['U12', 'U14', 'U16'] as const;
+export type Group = (typeof GROUPS)[number];
+
+export const CATEGORIES = ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export interface Exercise {
+  id: string;
+  name: string;
+  youtubeId: string;
+  categories: Category[];
+  description: string;
+  needsName?: boolean;
+}
+
+export interface SessionExercise {
+  exerciseId: string;
+  text: string;
+}
+
+export interface Session {
+  id: string;
+  date: string; // YYYY-MM-DD
+  start: string; // HH:MM
+  end: string; // HH:MM
+  place: string;
+  groups: Group[];
+  title: string;
+  description: string;
+  exercises: SessionExercise[];
+  published: boolean;
+  updatedAt?: string;
+}
+
+export interface Template {
+  id: string;
+  title: string;
+  focus: string;
+  description: string;
+  exercises: SessionExercise[];
+}
+
+export class ValidationError extends Error {}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const YT_RE = /^[A-Za-z0-9_-]{11}$/;
+const ID_RE = /^[a-z0-9-]{1,80}$/;
+
+function str(v: unknown, field: string, max: number, required = true): string {
+  if (v === undefined || v === null || v === '') {
+    if (required) throw new ValidationError(`${field} saknas`);
+    return '';
+  }
+  if (typeof v !== 'string') throw new ValidationError(`${field} måste vara text`);
+  const s = v.trim();
+  if (required && !s) throw new ValidationError(`${field} saknas`);
+  if (s.length > max) throw new ValidationError(`${field} får vara högst ${max} tecken`);
+  return s;
+}
+
+function isRealDate(s: string): boolean {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+export function parseSession(body: unknown, id: string): Session {
+  if (!body || typeof body !== 'object') throw new ValidationError('Ogiltig data');
+  const b = body as Record<string, unknown>;
+
+  const date = str(b.date, 'Datum', 10);
+  if (!DATE_RE.test(date) || !isRealDate(date)) throw new ValidationError('Datum måste vara ÅÅÅÅ-MM-DD');
+  const start = str(b.start, 'Starttid', 5);
+  const end = str(b.end, 'Sluttid', 5);
+  if (!TIME_RE.test(start) || !TIME_RE.test(end)) throw new ValidationError('Tid måste vara TT:MM');
+  if (end <= start) throw new ValidationError('Sluttiden måste vara efter starttiden');
+
+  if (!Array.isArray(b.groups) || b.groups.length === 0) throw new ValidationError('Välj minst en grupp');
+  const groups = [...new Set(b.groups)] as Group[];
+  if (!groups.every((g) => (GROUPS as readonly string[]).includes(g))) throw new ValidationError('Okänd grupp');
+
+  const exercisesIn = b.exercises ?? [];
+  if (!Array.isArray(exercisesIn) || exercisesIn.length > 30) throw new ValidationError('Högst 30 övningar per pass');
+  const exercises = exercisesIn.map((e, i) => {
+    const o = (e ?? {}) as Record<string, unknown>;
+    const exerciseId = str(o.exerciseId, `Övning ${i + 1}`, 80);
+    if (!ID_RE.test(exerciseId)) throw new ValidationError(`Övning ${i + 1} har ogiltigt id`);
+    return { exerciseId, text: str(o.text, `Text till övning ${i + 1}`, 500, false) };
+  });
+
+  return {
+    id,
+    date,
+    start,
+    end,
+    place: str(b.place, 'Plats', 80, false),
+    groups: GROUPS.filter((g) => groups.includes(g)),
+    title: str(b.title, 'Rubrik', 100),
+    description: str(b.description, 'Beskrivning', 2000, false),
+    exercises,
+    published: b.published === true,
+  };
+}
+
+/** Plockar ut YouTube-id ur en länk (watch?v=, youtu.be/, shorts/, embed/) eller ett rent id. */
+export function parseYoutubeId(input: string): string | null {
+  const s = input.trim();
+  if (YT_RE.test(s)) return s;
+  let url: URL;
+  try {
+    url = new URL(s);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\.|^m\./, '');
+  if (host === 'google.com' && url.pathname === '/url') {
+    const q = url.searchParams.get('q');
+    return q ? parseYoutubeId(q) : null;
+  }
+  let id: string | null = null;
+  if (host === 'youtu.be') id = url.pathname.slice(1, 12);
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = url.searchParams.get('v');
+    const m = url.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+    if (!id && m) id = m[1];
+  }
+  return id && YT_RE.test(id) ? id : null;
+}
+
+export function parseExercise(body: unknown, id: string): Exercise {
+  if (!body || typeof body !== 'object') throw new ValidationError('Ogiltig data');
+  const b = body as Record<string, unknown>;
+  const youtubeId = parseYoutubeId(str(b.youtube ?? b.youtubeId, 'YouTube-länk', 300));
+  if (!youtubeId) throw new ValidationError('Det går inte att läsa ut en YouTube-video ur länken');
+  const cats = Array.isArray(b.categories) ? [...new Set(b.categories)] : [];
+  if (!cats.every((c) => (CATEGORIES as readonly string[]).includes(c as string))) {
+    throw new ValidationError('Okänd kategori');
+  }
+  return {
+    id,
+    name: str(b.name, 'Namn', 80),
+    youtubeId,
+    categories: CATEGORIES.filter((c) => cats.includes(c)),
+    description: str(b.description, 'Beskrivning', 1000, false),
+  };
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+}
+
+export function isValidId(id: string | undefined): id is string {
+  return !!id && ID_RE.test(id);
+}
