@@ -6,7 +6,7 @@
 //   ADMIN_USERNAME    första admins användarnamn (bara när inga användare finns)
 //   ADMIN_PASSWORD    första admins lösenord
 //   SESSION_SECRET    hemlighet för inloggningscookien (krävs i Azure, minst 16 tecken)
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,22 +41,6 @@ if (seedFile) {
 if (store.users.count() === 0 && !process.env.ADMIN_PASSWORD) {
   console.error('Inga användare finns. Sätt ADMIN_USERNAME och ADMIN_PASSWORD och logga in för att skapa admin.');
 }
-
-// Daglig kopia av databasen i datamappen/backup, de senaste 14 dagarna sparas.
-function backup(): void {
-  try {
-    const dir = join(dataDir, 'backup');
-    const file = join(dir, `sslk-pass-${new Date().toISOString().slice(0, 10)}.db`);
-    mkdirSync(dir, { recursive: true });
-    if (!existsSync(file)) store.backupTo(file);
-    const old = readdirSync(dir).filter((f) => f.endsWith('.db')).sort().slice(0, -14);
-    for (const f of old) rmSync(join(dir, f));
-  } catch (e) {
-    console.error('Säkerhetskopian misslyckades:', (e as Error).message);
-  }
-}
-backup();
-setInterval(backup, 6 * 3600e3).unref();
 
 const router = createRouter();
 const server = createServer(async (req, res) => {

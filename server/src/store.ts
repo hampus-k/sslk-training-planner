@@ -91,11 +91,6 @@ export class Store {
     return { exercises: ex, templates: tpl };
   }
 
-  /** Konsekvent kopia av databasen till en ny fil. */
-  backupTo(file: string): void {
-    this.db.prepare('VACUUM INTO ?').run(file);
-  }
-
   close(): void {
     this.db.close();
   }

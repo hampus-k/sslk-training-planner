@@ -91,7 +91,6 @@ Därefter publiceras varje push till `main` automatiskt (efter att testerna gåt
 ### Felsökning
 
 - **Loggar:** appen → Övervakning → Loggström, eller `D:\home\site\wwwroot\iisnode\` via Kudu.
-- **Säkerhetskopior:** en kopia av databasen per dag i `D:\home\data\backup` (14 dagar sparas).
 - **Glömt admin-lösenord:** en annan admin kan sätta nytt. Annars: Kudu → ta bort `D:\home\data\sslk-pass.db`
   (då försvinner även passen – ta en kopia först) eller be om hjälp att ändra i filen.
 
