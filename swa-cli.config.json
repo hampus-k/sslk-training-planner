@@ -5,7 +5,7 @@
       "apiLocation": "api",
       "outputLocation": "dist",
       "appDevserverUrl": "http://localhost:5173",
-      "run": "npm run dev --prefix app"
+      "run": "npm run dev"
     }
   }
 }

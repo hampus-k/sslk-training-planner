@@ -41,35 +41,22 @@ Videor bäddas in via `youtube-nocookie.com` och laddas först när man trycker 
 
 Därefter publiceras varje push till `main` automatiskt. Pull requests får en egen förhandsadress.
 
-## Utveckla lokalt
+## Köra lokalt
 
-Kräver Node 20, [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local), [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) och [SWA CLI](https://azure.github.io/static-web-apps-cli/).
-
-```bash
-npm install -g @azure/static-web-apps-cli azure-functions-core-tools@4 azurite
-```
+Kräver bara [Node.js 20 eller nyare](https://nodejs.org) och git. Allt annat (lagringsemulator, Functions och SWA CLI) installeras i projektet.
 
 ```bash
-azurite --silent --location /tmp/azurite &
+git clone https://github.com/hampus-k/sslk-training-planner.git
+cd sslk-training-planner
+npm install
+npm start
 ```
 
-```bash
-cp api/local.settings.example.json api/local.settings.json
-(cd api && npm install && npm run build && STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm run seed)
-(cd app && npm install)
-```
+Öppna http://localhost:4280. Första starten fyller övningsbanken automatiskt. Det du skapar sparas i mappen `.azurite/` mellan körningar. `npm run reset` raderar det.
 
-```bash
-swa start sslk-pass
-```
+**Logga in som tränare lokalt:** gå till *Tränare*, välj *Logga in med Microsoft*, skriv valfritt namn och lägg till rollen `tranare` i fältet *User's roles*.
 
-Öppna http://localhost:4280. SWA CLI emulerar inloggningen: under */tranare* väljer du *Logga in* och skriver in rollen `tranare` i formuläret.
-
-Tester:
-
-```bash
-(cd api && npm test) && (cd app && npm test)
-```
+Tester: `npm test`
 
 ## Uppdatera övningsbanken från Excel
 

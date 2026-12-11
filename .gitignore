@@ -7,3 +7,4 @@ __azurite*
 __blobstorage__/
 __queuestorage__/
 *.tsbuildinfo
+.azurite/
