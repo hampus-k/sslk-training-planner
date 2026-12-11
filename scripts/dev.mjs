@@ -53,6 +53,21 @@ if (!existsSync(bin('azurite')) || !existsSync(path.join(root, 'api', 'node_modu
   process.exit(1);
 }
 
+// 0. Portarna måste vara lediga, annars svarar en gammal körning i stället.
+const isOpen = (port) =>
+  new Promise((resolve) => {
+    const sock = net.connect(port, '127.0.0.1');
+    sock.once('connect', () => { sock.end(); resolve(true); });
+    sock.once('error', () => { sock.destroy(); resolve(false); });
+  });
+for (const [port, what] of [[4280, 'appen'], [7071, 'API:t'], [10002, 'lagringsemulatorn']]) {
+  if (await isOpen(port)) {
+    console.error(`Port ${port} (${what}) används redan, troligen av en tidigare körning av SSLK Pass.`);
+    console.error('Stäng det andra terminalfönstret eller starta om datorn och försök igen.');
+    process.exit(1);
+  }
+}
+
 // 1. Inställningar för Functions lokalt.
 const settings = path.join(root, 'api', 'local.settings.json');
 if (!existsSync(settings)) copyFileSync(path.join(root, 'api', 'local.settings.example.json'), settings);
@@ -89,7 +104,17 @@ if (!hasExercises) {
   if (seed.status !== 0) stopAll(1);
 }
 
-// 5. App + API via SWA CLI (emulerar även inloggningen).
+// 5. API: Functions startas här och inte av SWA CLI, eftersom SWA CLI
+//    vägrar starta Functions på Node-versioner som inte finns i dess lista.
+step('Startar API (Azure Functions)');
+const func = run(bin('func'), ['start', '--port', '7071'], { cwd: path.join(root, 'api') });
+func.on('exit', (code) => {
+  console.error(`Azure Functions stoppade (kod ${code}).`);
+  stopAll(1);
+});
+await waitForPort(7071, 120000);
+
+// 6. App via SWA CLI, som också emulerar inloggningen.
 step('Startar appen – öppna http://localhost:4280 (Ctrl+C avslutar)');
 const swa = run(bin('swa'), ['start', 'sslk-pass']);
 swa.on('exit', (code) => stopAll(code ?? 0));

@@ -2,9 +2,9 @@
   "configurations": {
     "sslk-pass": {
       "appLocation": "app",
-      "apiLocation": "api",
       "outputLocation": "dist",
       "appDevserverUrl": "http://localhost:5173",
+      "apiDevserverUrl": "http://localhost:7071",
       "run": "npm run dev"
     }
   }
