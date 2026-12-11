@@ -1,43 +1,68 @@
 import { useEffect, useState } from 'react';
 
-export const ROLE_COACH = 'tranare';
+export type Role = 'admin' | 'tranare';
 
-interface ClientPrincipal {
-  userDetails: string;
-  userRoles: string[];
+export interface CurrentUser {
+  username: string;
+  role: Role;
 }
 
 export interface AuthState {
   loading: boolean;
-  user: ClientPrincipal | null;
+  user: CurrentUser | null;
   isCoach: boolean;
+  isAdmin: boolean;
 }
 
-let cached: Promise<ClientPrincipal | null> | null = null;
+// Delas mellan alla komponenter så att inloggning/utloggning syns överallt direkt.
+let current: CurrentUser | null = null;
+let loaded: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 
-function loadPrincipal(): Promise<ClientPrincipal | null> {
-  cached ??= fetch('/.auth/me')
-    .then((r) => (r.ok ? r.json() : { clientPrincipal: null }))
-    .then((d) => (d.clientPrincipal as ClientPrincipal | null) ?? null)
-    .catch(() => null);
-  return cached;
+function load(): Promise<void> {
+  loaded ??= fetch('/api/auth/me', { credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((u: CurrentUser | null) => {
+      current = u;
+    })
+    .catch(() => {
+      current = null;
+    });
+  return loaded;
 }
 
 export function useAuth(): AuthState {
-  const [state, setState] = useState<AuthState>({ loading: true, user: null, isCoach: false });
+  const [, rerender] = useState(0);
+  const [loading, setLoading] = useState(loaded === null);
   useEffect(() => {
-    let alive = true;
-    loadPrincipal().then((user) => {
-      if (alive) setState({ loading: false, user, isCoach: !!user?.userRoles.includes(ROLE_COACH) });
-    });
+    const l = () => rerender((n) => n + 1);
+    listeners.add(l);
+    load().then(() => setLoading(false));
     return () => {
-      alive = false;
+      listeners.delete(l);
     };
   }, []);
-  return state;
+  return { loading, user: current, isCoach: current !== null, isAdmin: current?.role === 'admin' };
 }
 
-export const loginUrl = (provider: 'aad' | 'github', returnTo = '/tranare') =>
-  `/.auth/login/${provider}?post_login_redirect_uri=${encodeURIComponent(returnTo)}`;
+export async function login(username: string, password: string): Promise<void> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? 'Inloggningen misslyckades');
+  current = data as CurrentUser;
+  loaded = Promise.resolve();
+  notify();
+}
 
-export const logoutUrl = '/.auth/logout?post_logout_redirect_uri=/';
+export async function logout(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+  current = null;
+  loaded = Promise.resolve();
+  notify();
+}

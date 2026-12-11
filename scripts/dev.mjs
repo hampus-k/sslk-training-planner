@@ -12,7 +12,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
 const bin = (name) => path.join(root, 'node_modules', '.bin', isWin ? `${name}.cmd` : name);
 const CONN = 'UseDevelopmentStorage=true';
-const env = { ...process.env, STORAGE_CONNECTION_STRING: CONN };
+// Lokalt loggar första admin in med admin / admin (går att ändra med miljövariabler).
+const env = {
+  ADMIN_USERNAME: 'admin',
+  ADMIN_PASSWORD: 'admin',
+  ...process.env,
+  STORAGE_CONNECTION_STRING: CONN,
+};
 const children = [];
 
 function run(cmd, args, opts = {}) {
@@ -115,6 +121,6 @@ func.on('exit', (code) => {
 await waitForPort(7071, 120000);
 
 // 6. App via SWA CLI, som också emulerar inloggningen.
-step('Startar appen – öppna http://localhost:4280 (Ctrl+C avslutar)');
+step(`Startar appen – öppna http://localhost:4280 (Ctrl+C avslutar). Tränarinloggning: ${env.ADMIN_USERNAME} / ${env.ADMIN_PASSWORD}`);
 const swa = run(bin('swa'), ['start', 'sslk-pass']);
 swa.on('exit', (code) => stopAll(code ?? 0));

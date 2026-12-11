@@ -14,7 +14,7 @@ app.http('sessions-list', {
   handler: safe(async (req) => {
     const group = req.query.get('group');
     if (group && !(GROUPS as readonly string[]).includes(group)) return error(400, 'Okänd grupp');
-    const coach = isCoach(req);
+    const coach = await isCoach(req);
     const list = (await sessions.list())
       .filter((s) => s.published || coach)
       .filter((s) => !group || s.groups.includes(group as Session['groups'][number]))
@@ -31,7 +31,7 @@ app.http('sessions-get', {
     const id = req.params.id;
     if (!isValidId(id)) return error(404, 'Passet finns inte');
     const s = await sessions.get(id);
-    if (!s || (!s.published && !isCoach(req))) return error(404, 'Passet finns inte');
+    if (!s || (!s.published && !(await isCoach(req)))) return error(404, 'Passet finns inte');
     return json(s);
   }),
 });

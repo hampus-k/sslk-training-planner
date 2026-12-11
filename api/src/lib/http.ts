@@ -1,46 +1,48 @@
 import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
+import { readToken, tokenFromRequest, type CurrentUser } from './auth';
 import { ValidationError } from './model';
+import { users } from './storage';
 
-export const ROLE_COACH = 'tranare';
-
-interface ClientPrincipal {
-  userId: string;
-  userDetails: string;
-  userRoles: string[];
+/** Den inloggade användaren, eller null. Slås upp i tabellen vid varje anrop. */
+export async function currentUser(req: HttpRequest): Promise<CurrentUser | null> {
+  const token = tokenFromRequest(req);
+  const username = token ? readToken(token) : null;
+  if (!username) return null;
+  const user = await users.get(username);
+  return user ? { username: user.username, role: user.role } : null;
 }
 
-/**
- * Static Web Apps lägger in den inloggade användaren i headern
- * x-ms-client-principal. För hanterade funktioner sätts den av plattformen
- * och kan inte förfalskas av klienten.
- */
-export function principal(req: HttpRequest): ClientPrincipal | null {
-  const header = req.headers.get('x-ms-client-principal');
-  if (!header) return null;
-  try {
-    return JSON.parse(Buffer.from(header, 'base64').toString('utf8')) as ClientPrincipal;
-  } catch {
-    return null;
-  }
+/** Både tränare och admin får hantera pass och övningar. */
+export async function isCoach(req: HttpRequest): Promise<boolean> {
+  return (await currentUser(req)) !== null;
 }
 
-export function isCoach(req: HttpRequest): boolean {
-  return principal(req)?.userRoles?.includes(ROLE_COACH) ?? false;
-}
-
-export const json = (body: unknown, status = 200): HttpResponseInit => ({
+export const json = (body: unknown, status = 200, headers: Record<string, string> = {}): HttpResponseInit => ({
   status,
   jsonBody: body,
-  headers: { 'Cache-Control': 'no-store' },
+  headers: { 'Cache-Control': 'no-store', ...headers },
 });
 
 export const error = (status: number, message: string): HttpResponseInit => json({ error: message }, status);
 
 type Handler = (req: HttpRequest, ctx: InvocationContext) => Promise<HttpResponseInit>;
+type UserHandler = (req: HttpRequest, ctx: InvocationContext, user: CurrentUser) => Promise<HttpResponseInit>;
 
-/** Kräver tränarroll (skyddas också i staticwebapp.config.json) och fångar fel. */
-export function coachOnly(fn: Handler): Handler {
-  return safe(async (req, ctx) => (isCoach(req) ? fn(req, ctx) : error(403, 'Endast för tränare')));
+/** Kräver inloggad tränare eller admin. */
+export function coachOnly(fn: UserHandler): Handler {
+  return safe(async (req, ctx) => {
+    const user = await currentUser(req);
+    return user ? fn(req, ctx, user) : error(401, 'Du behöver logga in');
+  });
+}
+
+/** Kräver inloggad admin. */
+export function adminOnly(fn: UserHandler): Handler {
+  return safe(async (req, ctx) => {
+    const user = await currentUser(req);
+    if (!user) return error(401, 'Du behöver logga in');
+    return user.role === 'admin' ? fn(req, ctx, user) : error(403, 'Endast för admin');
+  });
 }
 
 export function safe(fn: Handler): Handler {

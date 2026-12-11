@@ -4,7 +4,8 @@ import { ExercisePicker } from '../components/ExercisePicker';
 import { IconClose, IconDown, IconPlus, IconUp } from '../components/Icons';
 import { Thumb } from '../components/VideoEmbed';
 import { api, GROUPS, type Exercise, type Group, type SessionInput, type Template } from '../lib/api';
-import { loginUrl, useAuth } from '../lib/auth';
+import { LoginForm } from '../components/LoginForm';
+import { useAuth } from '../lib/auth';
 import { nowInSweden } from '../lib/dates';
 
 const empty = (): SessionInput => ({
@@ -46,16 +47,7 @@ export function SessionEditor() {
   const byId = useMemo(() => new Map(bank.map((e) => [e.id, e])), [bank]);
 
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
-  if (!auth.isCoach) {
-    return (
-      <main className="page narrow">
-        <div className="card form">
-          <p>Du behöver vara inloggad som tränare.</p>
-          <a className="btn btn-primary" href={loginUrl('aad', location.pathname)}>Logga in</a>
-        </div>
-      </main>
-    );
-  }
+  if (!auth.isCoach) return <LoginForm />;
   if (!form) return <main className="page">{error ? <p className="alert">{error}</p> : <p className="muted">Hämtar pass…</p>}</main>;
 
   const set = <K extends keyof SessionInput>(key: K, value: SessionInput[K]) => setForm({ ...form, [key]: value });

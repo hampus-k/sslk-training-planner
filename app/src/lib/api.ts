@@ -69,7 +69,6 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     } catch {
       /* inget JSON-svar */
     }
-    if (res.status === 401 || res.status === 403) message = 'Du behöver vara inloggad som tränare';
     throw new ApiError(res.status, message);
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
@@ -86,6 +85,11 @@ export const api = {
   updateExercise: (id: string, e: ExerciseInput) => request<Exercise>('PUT', `/api/exercises/${encodeURIComponent(id)}`, e),
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
   templates: () => request<Template[]>('GET', '/api/templates'),
+  users: () => request<UserInfo[]>('GET', '/api/users'),
+  createUser: (u: { username: string; password: string; role: Role }) => request<UserInfo>('POST', '/api/users', u),
+  updateUser: (username: string, u: { password?: string; role?: Role }) =>
+    request<UserInfo>('PUT', `/api/users/${encodeURIComponent(username)}`, u),
+  deleteUser: (username: string) => request<void>('DELETE', `/api/users/${encodeURIComponent(username)}`),
 };
 
 export interface ExerciseInput {
@@ -93,4 +97,12 @@ export interface ExerciseInput {
   youtube: string;
   categories: Category[];
   description: string;
+}
+
+export type Role = 'admin' | 'tranare';
+
+export interface UserInfo {
+  username: string;
+  role: Role;
+  createdAt: string;
 }

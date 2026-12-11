@@ -4,6 +4,7 @@ import { CoachPage } from './pages/CoachPage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { RiderPage } from './pages/RiderPage';
 import { SessionEditor } from './pages/SessionEditor';
+import { UsersPage } from './pages/UsersPage';
 
 const NAV = [
   { to: '/', label: 'Pass', icon: <IconCalendar size={22} />, end: true },
@@ -28,6 +29,7 @@ export function App() {
         <Route path="/ovningar" element={<ExercisesPage />} />
         <Route path="/tranare" element={<CoachPage />} />
         <Route path="/tranare/pass/:id" element={<SessionEditor />} />
+        <Route path="/tranare/anvandare" element={<UsersPage />} />
         <Route path="*" element={<main className="page"><h1 className="page-title">Sidan finns inte</h1></main>} />
       </Routes>
 

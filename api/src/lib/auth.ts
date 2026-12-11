@@ -1,0 +1,132 @@
+// Enkel inloggning med användarnamn och lösenord.
+//
+// * Lösenord sparas som scrypt-hash med salt, aldrig i klartext.
+// * Inloggningen hålls i en HttpOnly-cookie med HMAC-signatur
+//   (SESSION_SECRET). Användaren slås upp vid varje anrop, så en borttagen
+//   användare loggas ut direkt.
+// * Första admin skapas från ADMIN_USERNAME/ADMIN_PASSWORD när det inte finns
+//   några användare alls.
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import type { HttpRequest } from '@azure/functions';
+import { ValidationError } from './model';
+
+export type Role = 'admin' | 'tranare';
+export const ROLES: readonly Role[] = ['admin', 'tranare'];
+
+export interface User {
+  username: string;
+  role: Role;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface CurrentUser {
+  username: string;
+  role: Role;
+}
+
+export const COOKIE = 'sslk_session';
+const SESSION_DAYS = 30;
+const USERNAME_RE = /^[a-z0-9._-]{2,40}$/;
+
+// ---------- Lösenord ----------
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, 32);
+  return `scrypt$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  const [kind, saltB64, hashB64] = stored.split('$');
+  if (kind !== 'scrypt' || !saltB64 || !hashB64) return false;
+  const expected = Buffer.from(hashB64, 'base64');
+  const actual = scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length);
+  return timingSafeEqual(actual, expected);
+}
+
+// ---------- Sessionscookie ----------
+
+function secret(): string {
+  const s = process.env.SESSION_SECRET;
+  if (s && s.length >= 16) return s;
+  if (isLocal()) return 'lokal-utveckling-inte-hemlig';
+  throw new Error('SESSION_SECRET saknas eller är kortare än 16 tecken');
+}
+
+const isLocal = () => !process.env.WEBSITE_SITE_NAME && !process.env.WEBSITE_INSTANCE_ID;
+
+const sign = (payload: string) => createHmac('sha256', secret()).update(payload).digest('base64url');
+
+export function createToken(username: string, now = Date.now()): string {
+  const payload = Buffer.from(JSON.stringify({ u: username, exp: now + SESSION_DAYS * 864e5 })).toString('base64url');
+  return `${payload}.${sign(payload)}`;
+}
+
+/** Returnerar användarnamnet om token är äkta och inte har gått ut. */
+export function readToken(token: string, now = Date.now()): string | null {
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const { u, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return typeof u === 'string' && typeof exp === 'number' && exp > now ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+export function tokenFromRequest(req: HttpRequest): string | null {
+  const header = req.headers.get('cookie') ?? '';
+  for (const part of header.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === COOKIE) return decodeURIComponent(v.join('='));
+  }
+  return null;
+}
+
+/** Secure-flaggan sätts överallt utom lokalt (http://localhost). */
+function cookieAttrs(req: HttpRequest): string {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || isLocal();
+  return `Path=/; HttpOnly; SameSite=Lax${local ? '' : '; Secure'}`;
+}
+
+export const loginCookie = (req: HttpRequest, token: string) =>
+  `${COOKIE}=${token}; ${cookieAttrs(req)}; Max-Age=${SESSION_DAYS * 86400}`;
+
+export const logoutCookie = (req: HttpRequest) => `${COOKIE}=; ${cookieAttrs(req)}; Max-Age=0`;
+
+// ---------- Validering ----------
+
+export function parseNewUser(body: unknown): { username: string; password: string; role: Role } {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const username = parseUsername(b.username);
+  const password = parsePassword(b.password);
+  const role = b.role ?? 'tranare';
+  if (!ROLES.includes(role as Role)) throw new ValidationError('Okänd roll');
+  return { username, password, role: role as Role };
+}
+
+export function parseUsername(v: unknown): string {
+  const username = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  if (!USERNAME_RE.test(username)) {
+    throw new ValidationError('Användarnamnet ska vara 2–40 tecken: a–z, 0–9, punkt, bindestreck eller understreck');
+  }
+  return username;
+}
+
+export function parsePassword(v: unknown): string {
+  if (typeof v !== 'string' || v.length < 6) throw new ValidationError('Lösenordet ska vara minst 6 tecken');
+  if (v.length > 200) throw new ValidationError('Lösenordet är för långt');
+  return v;
+}
+
+/** Inloggningsuppgifter för första admin, om de är satta. */
+export function bootstrapAdmin(): { username: string; password: string } | null {
+  const username = process.env.ADMIN_USERNAME?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  return username && password ? { username, password } : null;
+}

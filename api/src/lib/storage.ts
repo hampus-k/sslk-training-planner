@@ -1,10 +1,11 @@
 import { TableClient, RestError } from '@azure/data-tables';
+import type { User } from './auth';
 import type { Exercise, Session, Template } from './model';
 
 // Varje post sparas som JSON i fältet "data". Mängden data är liten
 // (några hundra pass per säsong), så all filtrering sker i minnet.
 
-type Kind = 'Sessions' | 'Exercises' | 'Templates';
+type Kind = 'Sessions' | 'Exercises' | 'Templates' | 'Users';
 const PARTITION = 'sslk';
 
 const clients = new Map<Kind, Promise<TableClient>>();
@@ -90,4 +91,11 @@ export const exercises = {
 export const templates = {
   list: () => listAll<Template>('Templates'),
   put: (t: Template) => put('Templates', t.id, t),
+};
+
+export const users = {
+  list: () => listAll<User>('Users'),
+  get: (username: string) => getOne<User>('Users', username),
+  put: (u: User) => put('Users', u.username, u),
+  remove: (username: string) => remove('Users', username),
 };

@@ -3,7 +3,7 @@
 Träningsplanering för Sundsvalls slalomklubb, U12–U16.
 
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. De behöver inte logga in.
-- **Tränare** loggar in och lägger upp pass: datum, tid, plats, grupper, en kort beskrivning och övningar ur övningsbanken. Varje övning kan få en egen text (syfte, antal åk osv.). Pass kan sparas som utkast eller publiceras.
+- **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, en kort beskrivning och övningar ur övningsbanken. Varje övning kan få en egen text (syfte, antal åk osv.). Pass kan sparas som utkast eller publiceras.
 - **Övningsbanken** innehåller YouTube-videorna från säsongsplaneringen och går att utöka i appen.
 
 ## Struktur
@@ -29,15 +29,17 @@ Videor bäddas in via `youtube-nocookie.com` och laddas först när man trycker 
    - Build presets: *Custom*, App location `app`, Api location `api`, Output location `dist`.
 
    Azure lägger då till secret-värdet `AZURE_STATIC_WEB_APPS_API_TOKEN` i repot. Det finns redan ett workflow här (`.github/workflows/azure-static-web-apps.yml`), så ta bort det extra workflow som Azure skapar.
-3. **Miljövariabel:** under *Settings → Environment variables* i Static Web App, lägg till `STORAGE_CONNECTION_STRING` med connection string från steg 1.
+3. **Miljövariabler:** under *Settings → Environment variables* i Static Web App, lägg till:
+   - `STORAGE_CONNECTION_STRING` – connection string från steg 1
+   - `ADMIN_USERNAME` – första admins användarnamn, t.ex. `hampus`
+   - `ADMIN_PASSWORD` – första admins lösenord (används bara vid allra första inloggningen)
+   - `SESSION_SECRET` – en lång slumpmässig text, minst 16 tecken. Används för att signera inloggningen; byts den loggas alla ut.
 4. **Fyll övningsbanken:**
    ```bash
    cd api && npm ci
    STORAGE_CONNECTION_STRING="<connection string>" npm run seed
    ```
-5. **Bjud in tränare:** under *Settings → Role management* i Static Web App:
-   - välj *Invite*, provider Microsoft eller GitHub, tränarens e-post/användarnamn och rollen **`tranare`**,
-   - skicka länken till tränaren. När de har öppnat den och loggat in kan de lägga upp pass under fliken *Tränare*.
+5. **Logga in som admin:** öppna appen, gå till *Tränare* och logga in med `ADMIN_USERNAME`/`ADMIN_PASSWORD`. Första gången skapas admin-kontot. Gå sedan till *Användare* och lägg till tränarna. Byt gärna ditt eget lösenord där också.
 
 Därefter publiceras varje push till `main` automatiskt. Pull requests får en egen förhandsadress.
 
@@ -54,7 +56,7 @@ npm start
 
 Öppna http://localhost:4280. Första starten fyller övningsbanken automatiskt. Det du skapar sparas i mappen `.azurite/` mellan körningar. `npm run reset` raderar det.
 
-**Logga in som tränare lokalt:** gå till *Tränare*, välj *Logga in med Microsoft*, skriv valfritt namn och lägg till rollen `tranare` i fältet *User's roles*.
+**Logga in lokalt:** gå till *Tränare* och logga in med `admin` / `admin`. Under *Användare* kan du lägga till fler.
 
 Tester: `npm test`
 
@@ -79,15 +81,24 @@ Seed skriver över övningar och mallar med samma id, men rör aldrig passen.
 
 **Att göra efter första importen:** fem videor förekommer bara i passbeskrivningarna och saknar namn i arket. De heter t.ex. *Övning nr 20 i spellistan*. Ge dem namn under *Övningar → Namnge övningen*.
 
+## Inloggning
+
+Tränare och admin loggar in med användarnamn och lösenord. Åkare loggar aldrig in.
+
+- **Admin** kan allt som tränare kan, och dessutom lägga till och ta bort användare, sätta nytt lösenord och ändra roll (sidan *Användare*).
+- Lösenord sparas som scrypt-hash i tabellen `Users`. Inloggningen hålls i en signerad HttpOnly-cookie i 30 dagar.
+- Första admin skapas automatiskt vid första inloggningen med `ADMIN_USERNAME`/`ADMIN_PASSWORD`, men bara om det inte finns några användare alls.
+- Glömt admin-lösenordet? En annan admin kan sätta ett nytt. Finns ingen annan: ta bort raden i tabellen `Users` (t.ex. med Azure Storage Explorer), så gäller `ADMIN_USERNAME`/`ADMIN_PASSWORD` igen.
+
 ## API
 
 | Metod | Sökväg | Behörighet |
 |---|---|---|
-| GET | `/api/sessions?group=U14` | alla (utkast endast för tränare) |
-| GET | `/api/sessions/{id}` | alla (utkast endast för tränare) |
-| POST, PUT, DELETE | `/api/sessions[/{id}]` | `tranare` |
+| POST | `/api/auth/login`, `/api/auth/logout` | alla |
+| GET | `/api/auth/me` | alla |
+| GET | `/api/sessions?group=U14`, `/api/sessions/{id}` | alla (utkast endast inloggade) |
+| POST, PUT, DELETE | `/api/sessions[/{id}]` | tränare, admin |
 | GET | `/api/exercises` | alla |
-| POST, PUT, DELETE | `/api/exercises[/{id}]` | `tranare` |
-| GET | `/api/templates` | `tranare` |
-
-Behörigheten kontrolleras både i `staticwebapp.config.json` och i varje funktion.
+| POST, PUT, DELETE | `/api/exercises[/{id}]` | tränare, admin |
+| GET | `/api/templates` | tränare, admin |
+| GET, POST, PUT, DELETE | `/api/users[/{användarnamn}]` | admin |
