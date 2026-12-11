@@ -36,10 +36,5 @@ export const IconSearch = ({ size = 18 }: P) => (
 );
 
 export function Logo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <path d="M7 4v20" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M7 5h12l-3 5 3 5H7" fill="#C8102E" />
-    </svg>
-  );
+  return <img className="logo" src="/logo.png" alt="" width={40} height={40} />;
 }

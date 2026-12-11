@@ -40,7 +40,8 @@ h1, h2, h3 { margin: 0; }
 .app { min-height: 100vh; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
 .topbar { background: var(--navy); color: #fff; padding-top: env(safe-area-inset-top); }
 .topbar-inner { max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
-.brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 700 24px var(--display); letter-spacing: 0.5px; }
+.logo { display: block; width: 40px; height: 40px; flex: none; }
+.brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font: 700 24px var(--display); letter-spacing: 0.5px; }
 .topnav { display: none; gap: 4px; }
 .topnav a { color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 10px; font-weight: 500; opacity: 0.85; }
 .topnav a.active { background: rgba(255, 255, 255, 0.14); opacity: 1; }
