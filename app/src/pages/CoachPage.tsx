@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type Session } from '../lib/api';
+import { api, type Group, type Session } from '../lib/api';
 import { LoginForm } from '../components/LoginForm';
 import { logout, useAuth } from '../lib/auth';
 import { isUpcoming, longDate } from '../lib/dates';
@@ -9,20 +9,23 @@ export function CoachPage() {
   const auth = useAuth();
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.user) return <LoginForm />;
-  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} />;
+  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} myGroups={auth.myGroups} />;
 }
 
-function SessionList({ user, isAdmin }: { user: string; isAdmin: boolean }) {
+function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boolean; myGroups: Group[] }) {
   const [list, setList] = useState<Session[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     api.sessions().then(setList).catch((e: Error) => setError(e.message));
   }, []);
 
-  const upcoming = list?.filter((s) => isUpcoming(s)) ?? [];
-  const past = (list?.filter((s) => !isUpcoming(s)) ?? []).reverse();
+  // Tränare ser i första hand pass för sina egna grupper.
+  const visible = isAdmin || showAll ? list : list?.filter((s) => s.groups.some((g) => myGroups.includes(g)));
+  const upcoming = visible?.filter((s) => isUpcoming(s)) ?? [];
+  const past = (visible?.filter((s) => !isUpcoming(s)) ?? []).reverse();
 
   return (
     <main className="page">
@@ -30,9 +33,21 @@ function SessionList({ user, isAdmin }: { user: string; isAdmin: boolean }) {
         <h1 className="page-title">Pass</h1>
         <span className="toolbar-actions">
           {isAdmin && <Link className="btn btn-ghost" to="/tranare/anvandare">Användare</Link>}
-          <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>
+          {myGroups.length > 0 && <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>}
         </span>
       </div>
+      {!isAdmin && (
+        <div className="filter-row">
+          {myGroups.length === 0 ? (
+            <p className="alert">Du har inga grupper ännu. Be admin lägga till dig i en grupp för att kunna planera pass.</p>
+          ) : (
+            <span className="muted small">Dina grupper: <strong>{myGroups.join(', ')}</strong></span>
+          )}
+          <button type="button" className={`toggle${showAll ? ' on' : ''}`} aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>
+            Visa alla grupper
+          </button>
+        </div>
+      )}
       {error && <p className="alert">{error}</p>}
       {!list && !error && <p className="muted">Hämtar pass…</p>}
       {list && upcoming.length === 0 && <p className="muted">Inga kommande pass. Skapa ett nytt!</p>}

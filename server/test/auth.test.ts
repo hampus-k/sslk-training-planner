@@ -24,7 +24,11 @@ test('token: äkta, manipulerad och utgången', () => {
 });
 
 test('ny användare valideras', () => {
-  assert.deepEqual(parseNewUser({ username: ' Anna.B ', password: '123456' }), { username: 'anna.b', password: '123456', role: 'tranare' });
+  assert.deepEqual(parseNewUser({ username: ' Anna.B ', password: '123456', groups: ['U12'] }), {
+    username: 'anna.b', password: '123456', role: 'tranare', groups: ['U12'],
+  });
+  assert.deepEqual(parseNewUser({ username: 'boss', password: '123456', role: 'admin' }).groups, []);
+  assert.throws(() => parseNewUser({ username: 'anna', password: '123456' }), ValidationError, 'tränare kräver grupp');
   assert.throws(() => parseNewUser({ username: 'a', password: '123456' }), ValidationError);
   assert.throws(() => parseNewUser({ username: 'anna', password: '123' }), ValidationError);
   assert.throws(() => parseNewUser({ username: 'anna', password: '123456', role: 'gud' }), ValidationError);

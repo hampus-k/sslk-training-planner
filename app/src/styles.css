@@ -193,6 +193,11 @@ textarea { resize: vertical; line-height: 1.45; }
 .user-info { display: flex; align-items: center; gap: 10px; }
 .user-name { font-weight: 600; }
 .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.user-groups { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.warn-text { color: #8a0b20; font-size: 0.85rem; }
+.editor-fieldset { display: contents; }
+.toggle:disabled { opacity: 0.45; cursor: not-allowed; }
+.filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
 @media (min-width: 520px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Dator ---------- */

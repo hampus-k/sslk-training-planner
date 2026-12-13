@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { GROUPS, type Group } from './api';
 
 export type Role = 'admin' | 'tranare';
 
 export interface CurrentUser {
   username: string;
   role: Role;
+  groups: Group[];
 }
 
 export interface AuthState {
@@ -12,6 +14,8 @@ export interface AuthState {
   user: CurrentUser | null;
   isCoach: boolean;
   isAdmin: boolean;
+  /** Grupper användaren får planera pass för (admin: alla). */
+  myGroups: Group[];
 }
 
 // Delas mellan alla komponenter så att inloggning/utloggning syns överallt direkt.
@@ -43,7 +47,9 @@ export function useAuth(): AuthState {
       listeners.delete(l);
     };
   }, []);
-  return { loading, user: current, isCoach: current !== null, isAdmin: current?.role === 'admin' };
+  const isAdmin = current?.role === 'admin';
+  const myGroups = isAdmin ? [...GROUPS] : (current?.groups ?? []);
+  return { loading, user: current, isCoach: current !== null, isAdmin, myGroups };
 }
 
 export async function login(username: string, password: string): Promise<void> {

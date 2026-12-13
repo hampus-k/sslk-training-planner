@@ -74,7 +74,7 @@ export class Router {
       const token = tokenFromRequest(req);
       const name = token ? readToken(token) : null;
       const u = name ? store.users.get(name) : null;
-      cachedUser = u ? { username: u.username, role: u.role } : null;
+      cachedUser = u ? { username: u.username, role: u.role, groups: u.groups ?? [] } : null;
       return cachedUser;
     };
     // Fristående funktioner (inte this), så att de går att plocka ut ur ctx.

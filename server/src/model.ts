@@ -1,6 +1,6 @@
 // Datamodell och validering. Allt som kommer in från klienten passerar här.
 
-export const GROUPS = ['U12', 'U14', 'U16'] as const;
+export const GROUPS = ['U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export const CATEGORIES = ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration'] as const;
@@ -77,9 +77,8 @@ export function parseSession(body: unknown, id: string): Session {
   if (!TIME_RE.test(start) || !TIME_RE.test(end)) throw new ValidationError('Tid måste vara TT:MM');
   if (end <= start) throw new ValidationError('Sluttiden måste vara efter starttiden');
 
-  if (!Array.isArray(b.groups) || b.groups.length === 0) throw new ValidationError('Välj minst en grupp');
-  const groups = [...new Set(b.groups)] as Group[];
-  if (!groups.every((g) => (GROUPS as readonly string[]).includes(g))) throw new ValidationError('Okänd grupp');
+  const groups = parseGroups(b.groups);
+  if (groups.length === 0) throw new ValidationError('Välj minst en grupp');
 
   const exercisesIn = b.exercises ?? [];
   if (!Array.isArray(exercisesIn) || exercisesIn.length > 30) throw new ValidationError('Högst 30 övningar per pass');
@@ -96,12 +95,20 @@ export function parseSession(body: unknown, id: string): Session {
     start,
     end,
     place: str(b.place, 'Plats', 80, false),
-    groups: GROUPS.filter((g) => groups.includes(g)),
+    groups,
     title: str(b.title, 'Rubrik', 100),
     description: str(b.description, 'Beskrivning', 2000, false),
     exercises,
     published: b.published === true,
   };
+}
+
+/** Grupplista: okända grupper avvisas, dubbletter tas bort, ordningen blir U10, U12, U14, U16. */
+export function parseGroups(v: unknown): Group[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) throw new ValidationError('Grupper måste vara en lista');
+  if (!v.every((g) => (GROUPS as readonly unknown[]).includes(g))) throw new ValidationError('Okänd grupp');
+  return GROUPS.filter((g) => v.includes(g));
 }
 
 /** Plockar ut YouTube-id ur en länk (watch?v=, youtu.be/, shorts/, embed/) eller ett rent id. */

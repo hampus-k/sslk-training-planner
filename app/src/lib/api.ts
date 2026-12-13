@@ -1,4 +1,4 @@
-export const GROUPS = ['U12', 'U14', 'U16'] as const;
+export const GROUPS = ['U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export const CATEGORIES = [
@@ -86,8 +86,8 @@ export const api = {
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
   templates: () => request<Template[]>('GET', '/api/templates'),
   users: () => request<UserInfo[]>('GET', '/api/users'),
-  createUser: (u: { username: string; password: string; role: Role }) => request<UserInfo>('POST', '/api/users', u),
-  updateUser: (username: string, u: { password?: string; role?: Role }) =>
+  createUser: (u: { username: string; password: string; role: Role; groups: Group[] }) => request<UserInfo>('POST', '/api/users', u),
+  updateUser: (username: string, u: { password?: string; role?: Role; groups?: Group[] }) =>
     request<UserInfo>('PUT', `/api/users/${encodeURIComponent(username)}`, u),
   deleteUser: (username: string) => request<void>('DELETE', `/api/users/${encodeURIComponent(username)}`),
 };
@@ -104,5 +104,6 @@ export type Role = 'admin' | 'tranare';
 export interface UserInfo {
   username: string;
   role: Role;
+  groups: Group[];
   createdAt: string;
 }

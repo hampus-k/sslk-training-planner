@@ -8,7 +8,7 @@
 //   några användare alls.
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { ValidationError } from './model.js';
+import { parseGroups, ValidationError, type Group } from './model.js';
 
 export type Role = 'admin' | 'tranare';
 export const ROLES: readonly Role[] = ['admin', 'tranare'];
@@ -16,6 +16,8 @@ export const ROLES: readonly Role[] = ['admin', 'tranare'];
 export interface User {
   username: string;
   role: Role;
+  /** Grupper som tränaren ansvarar för. Admin hanterar alla grupper oavsett. */
+  groups?: Group[];
   passwordHash: string;
   createdAt: string;
 }
@@ -23,6 +25,12 @@ export interface User {
 export interface CurrentUser {
   username: string;
   role: Role;
+  groups: Group[];
+}
+
+/** Admin får hantera alla grupper, en tränare bara sina egna. */
+export function canManage(user: CurrentUser, groups: readonly Group[]): boolean {
+  return user.role === 'admin' || groups.every((g) => user.groups.includes(g));
 }
 
 export const COOKIE = 'sslk_session';
@@ -102,13 +110,19 @@ export const logoutCookie = (req: IncomingMessage) => `${COOKIE}=; ${cookieAttrs
 
 // ---------- Validering ----------
 
-export function parseNewUser(body: unknown): { username: string; password: string; role: Role } {
+export function parseNewUser(body: unknown): { username: string; password: string; role: Role; groups: Group[] } {
   const b = (body ?? {}) as Record<string, unknown>;
   const username = parseUsername(b.username);
   const password = parsePassword(b.password);
-  const role = b.role ?? 'tranare';
-  if (!ROLES.includes(role as Role)) throw new ValidationError('Okänd roll');
-  return { username, password, role: role as Role };
+  const role = parseRole(b.role ?? 'tranare');
+  const groups = parseGroups(b.groups);
+  if (role === 'tranare' && groups.length === 0) throw new ValidationError('Välj minst en grupp för tränaren');
+  return { username, password, role, groups };
+}
+
+export function parseRole(v: unknown): Role {
+  if (!ROLES.includes(v as Role)) throw new ValidationError('Okänd roll');
+  return v as Role;
 }
 
 export function parseUsername(v: unknown): string {

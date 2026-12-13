@@ -1,10 +1,14 @@
 # SSLK Pass
 
-Träningsplanering för Sundsvalls slalomklubb, U12–U16.
+Träningsplanering för Sundsvalls slalomklubb, U10–U16.
 
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
 - **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, kort beskrivning och övningar ur övningsbanken, med en egen text per övning. Pass kan sparas som utkast eller publiceras.
-- **Admin** kan dessutom lägga till och ta bort användare (sidan *Användare*).
+- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare en eller flera grupper (sidan *Användare*).
+
+Grupper: **U10, U12, U14, U16**. En tränare kan bara skapa, ändra och ta bort pass där *alla* passets
+grupper är tränarens egna. Passlistan visar tränarens grupper som standard (knappen *Visa alla grupper*
+visar övriga pass, som då är skrivskyddade). Admin hanterar alla grupper. Övningsbanken är gemensam.
 - **Övningsbanken** innehåller YouTube-videorna från säsongsplaneringen och går att utöka i appen.
 
 ## Struktur
@@ -123,7 +127,7 @@ Ge dem namn under *Övningar → Namnge övningen*.
 | POST | `/api/auth/login`, `/api/auth/logout` | alla |
 | GET | `/api/auth/me` | alla |
 | GET | `/api/sessions?group=U14`, `/api/sessions/{id}` | alla (utkast bara inloggade) |
-| POST, PUT, DELETE | `/api/sessions[/{id}]` | tränare, admin |
+| POST, PUT, DELETE | `/api/sessions[/{id}]` | tränare (egna grupper), admin |
 | GET | `/api/exercises` | alla |
 | POST, PUT, DELETE | `/api/exercises[/{id}]` | tränare, admin |
 | GET | `/api/templates` | tränare, admin |

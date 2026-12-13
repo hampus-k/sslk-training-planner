@@ -1,10 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { LoginForm } from '../components/LoginForm';
-import { api, type Role, type UserInfo } from '../lib/api';
+import { api, GROUPS, type Group, type Role, type UserInfo } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 const roleLabel = (r: Role) => (r === 'admin' ? 'Admin' : 'Tränare');
+const toggleIn = (list: Group[], g: Group) => GROUPS.filter((x) => (x === g ? !list.includes(g) : list.includes(x)));
+
+/** Knapprad för grupper (U10–U16). */
+function GroupToggles({ value, onToggle, label }: { value: Group[]; onToggle: (g: Group) => void; label: string }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {GROUPS.map((g) => (
+        <button key={g} type="button" className={`toggle${value.includes(g) ? ' on' : ''}`} aria-pressed={value.includes(g)} onClick={() => onToggle(g)}>
+          {g}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Admin lägger till, tar bort och byter lösenord på användare. */
 export function UsersPage() {
@@ -22,15 +36,17 @@ export function UsersPage() {
   if (!auth.user) return <LoginForm />;
   if (!auth.isAdmin) return <main className="page narrow"><p className="alert">Endast admin kan hantera användare.</p></main>;
 
-  const run = async (fn: () => Promise<unknown>, done: string) => {
+  const run = async (fn: () => Promise<unknown>, done: string): Promise<boolean> => {
     setError(null);
     setNotice(null);
     try {
       await fn();
       setNotice(done);
       await load();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     }
   };
 
@@ -42,6 +58,12 @@ export function UsersPage() {
   const toggleRole = (u: UserInfo) => {
     const role: Role = u.role === 'admin' ? 'tranare' : 'admin';
     run(() => api.updateUser(u.username, { role }), `${u.username} är nu ${roleLabel(role).toLowerCase()}.`);
+  };
+
+  const toggleGroup = (u: UserInfo, g: Group) => {
+    const groups = toggleIn(u.groups, g);
+    if (groups.length === 0 && !confirm(`${u.username} får då inga grupper och kan inte planera några pass. Fortsätta?`)) return;
+    run(() => api.updateUser(u.username, { groups }), `${u.username}: ${groups.join(', ') || 'inga grupper'}.`);
   };
 
   const remove = (u: UserInfo) => {
@@ -72,6 +94,16 @@ export function UsersPage() {
                 <span className="user-name">{u.username}{me && ' (du)'}</span>
                 <span className={`chip ${u.role === 'admin' ? 'chip-red' : 'chip-blue'}`}>{roleLabel(u.role)}</span>
               </div>
+              <div className="user-groups">
+                {u.role === 'admin' ? (
+                  <span className="muted">Alla grupper</span>
+                ) : (
+                  <>
+                    <GroupToggles label={`Grupper för ${u.username}`} value={u.groups} onToggle={(g) => toggleGroup(u, g)} />
+                    {u.groups.length === 0 && <span className="warn-text">Ingen grupp – kan inte planera pass</span>}
+                  </>
+                )}
+              </div>
               <div className="user-actions">
                 <button className="btn btn-ghost btn-small" onClick={() => resetPassword(u)}>Nytt lösenord</button>
                 {!me && <button className="btn btn-ghost btn-small" onClick={() => toggleRole(u)}>Gör till {u.role === 'admin' ? 'tränare' : 'admin'}</button>}
@@ -85,17 +117,24 @@ export function UsersPage() {
   );
 }
 
-function NewUserForm({ onCreate }: { onCreate: (u: { username: string; password: string; role: Role }) => Promise<void> }) {
+type NewUser = { username: string; password: string; role: Role; groups: Group[] };
+
+function NewUserForm({ onCreate }: { onCreate: (u: NewUser) => Promise<boolean> }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('tranare');
+  const [groups, setGroups] = useState<Group[]>([]);
+  const missingGroup = role === 'tranare' && groups.length === 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    await onCreate({ username, password, role });
-    setUsername('');
-    setPassword('');
-    setRole('tranare');
+    if (missingGroup) return;
+    if (await onCreate({ username, password, role, groups: role === 'admin' ? [] : groups })) {
+      setUsername('');
+      setPassword('');
+      setRole('tranare');
+      setGroups([]);
+    }
   };
 
   return (
@@ -117,7 +156,15 @@ function NewUserForm({ onCreate }: { onCreate: (u: { username: string; password:
           ))}
         </div>
       </fieldset>
-      <button type="submit" className="btn btn-primary">Lägg till</button>
+      {role === 'tranare' ? (
+        <fieldset>
+          <legend>Grupper (en eller flera)</legend>
+          <GroupToggles label="Grupper" value={groups} onToggle={(g) => setGroups((cur) => toggleIn(cur, g))} />
+        </fieldset>
+      ) : (
+        <p className="muted">Admin kan planera pass för alla grupper.</p>
+      )}
+      <button type="submit" className="btn btn-primary" disabled={missingGroup}>Lägg till</button>
     </form>
   );
 }

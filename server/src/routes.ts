@@ -1,20 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import {
   bootstrapAdmin,
+  canManage,
   createToken,
   hashPassword,
   loginCookie,
   logoutCookie,
   parseNewUser,
   parsePassword,
+  parseRole,
   verifyPassword,
+  type CurrentUser,
   type User,
 } from './auth.js';
 import { HttpError, Router } from './http.js';
-import { GROUPS, isValidId, parseExercise, parseSession, slugify, ValidationError, type Session } from './model.js';
+import { GROUPS, isValidId, parseGroups, parseExercise, parseSession, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
-const publicUser = (u: User) => ({ username: u.username, role: u.role, createdAt: u.createdAt });
+const publicUser = (u: User) => ({ username: u.username, role: u.role, groups: u.groups ?? [], createdAt: u.createdAt });
+const denyGroups = (me: CurrentUser) =>
+  new HttpError(403, `Du kan bara hantera pass för dina grupper (${me.groups.join(', ') || 'inga'})`);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const notFound = (what: string) => new HttpError(404, `${what} finns inte`);
 
@@ -34,7 +39,7 @@ export function createRouter(): Router {
     if (!user && store.users.count() === 0) {
       const boot = bootstrapAdmin();
       if (boot && boot.username === username && boot.password === password) {
-        user = { username, role: 'admin', passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
+        user = { username, role: 'admin', groups: [], passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
         store.users.put(user);
       }
     }
@@ -43,7 +48,7 @@ export function createRouter(): Router {
       throw new HttpError(401, 'Fel användarnamn eller lösenord');
     }
     return {
-      body: { username: user.username, role: user.role },
+      body: { username: user.username, role: user.role, groups: user.groups ?? [] },
       headers: { 'Set-Cookie': loginCookie(req, createToken(user.username)) },
     };
   });
@@ -61,9 +66,9 @@ export function createRouter(): Router {
 
   r.add('POST', '/api/users', async (ctx) => {
     ctx.requireAdmin();
-    const { username, password, role } = parseNewUser(await ctx.body());
+    const { username, password, role, groups } = parseNewUser(await ctx.body());
     if (ctx.store.users.get(username)) throw new HttpError(409, `Användaren ${username} finns redan`);
-    const user: User = { username, role, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
+    const user: User = { username, role, groups, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
     ctx.store.users.put(user);
     return { status: 201, body: publicUser(user) };
   });
@@ -75,12 +80,13 @@ export function createRouter(): Router {
     const b = await ctx.body();
     if (b.password !== undefined) user.passwordHash = hashPassword(parsePassword(b.password));
     if (b.role !== undefined) {
-      if (b.role !== 'admin' && b.role !== 'tranare') throw new ValidationError('Okänd roll');
-      if (user.username === me.username && b.role !== 'admin') {
+      const role = parseRole(b.role);
+      if (user.username === me.username && role !== 'admin') {
         throw new HttpError(400, 'Du kan inte ta bort din egen admin-behörighet');
       }
-      user.role = b.role;
+      user.role = role;
     }
+    if (b.groups !== undefined) user.groups = parseGroups(b.groups);
     ctx.store.users.put(user);
     return { body: publicUser(user) };
   });
@@ -115,26 +121,33 @@ export function createRouter(): Router {
   });
 
   r.add('POST', '/api/sessions', async (ctx) => {
-    ctx.requireUser();
+    const me = ctx.requireUser();
     const s = parseSession(await ctx.body(), randomUUID());
+    if (!canManage(me, s.groups)) throw denyGroups(me);
     s.updatedAt = new Date().toISOString();
     ctx.store.sessions.put(s);
     return { status: 201, body: s };
   });
 
   r.add('PUT', '/api/sessions/{id}', async (ctx) => {
-    ctx.requireUser();
+    const me = ctx.requireUser();
     const id = ctx.params.id;
-    if (!isValidId(id) || !ctx.store.sessions.get(id)) throw notFound('Passet');
+    const old = isValidId(id) ? ctx.store.sessions.get(id) : null;
+    if (!old) throw notFound('Passet');
     const s = parseSession(await ctx.body(), id);
+    // Både gamla och nya grupper måste vara tränarens – man kan inte "ta över" ett annat lags pass
+    if (!canManage(me, old.groups) || !canManage(me, s.groups)) throw denyGroups(me);
     s.updatedAt = new Date().toISOString();
     ctx.store.sessions.put(s);
     return { body: s };
   });
 
   r.add('DELETE', '/api/sessions/{id}', (ctx) => {
-    ctx.requireUser();
-    if (!isValidId(ctx.params.id) || !ctx.store.sessions.remove(ctx.params.id)) throw notFound('Passet');
+    const me = ctx.requireUser();
+    const old = isValidId(ctx.params.id) ? ctx.store.sessions.get(ctx.params.id) : null;
+    if (!old) throw notFound('Passet');
+    if (!canManage(me, old.groups)) throw denyGroups(me);
+    ctx.store.sessions.remove(old.id);
     return { status: 204 };
   });
 

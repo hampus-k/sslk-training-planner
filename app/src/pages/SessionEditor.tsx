@@ -8,12 +8,12 @@ import { LoginForm } from '../components/LoginForm';
 import { useAuth } from '../lib/auth';
 import { nowInSweden } from '../lib/dates';
 
-const empty = (): SessionInput => ({
+const empty = (groups: Group[]): SessionInput => ({
   date: nowInSweden().date,
   start: '17:30',
   end: '19:30',
   place: 'Södra berget',
-  groups: ['U14'],
+  groups,
   title: '',
   description: '',
   exercises: [],
@@ -26,7 +26,9 @@ export function SessionEditor() {
   const navigate = useNavigate();
   const auth = useAuth();
 
-  const [form, setForm] = useState<SessionInput | null>(isNew ? empty() : null);
+  const [form, setForm] = useState<SessionInput | null>(isNew ? empty(auth.myGroups.slice(0, 1)) : null);
+  // Grupperna passet hade när det öppnades – avgör om tränaren får ändra det.
+  const [originalGroups, setOriginalGroups] = useState<Group[]>([]);
   const [bank, setBank] = useState<Exercise[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [picking, setPicking] = useState(false);
@@ -39,16 +41,30 @@ export function SessionEditor() {
     if (isNew) api.templates().then(setTemplates).catch(() => setTemplates([]));
     else if (id) {
       api.session(id)
-        .then(({ id: _id, ...rest }) => setForm(rest))
+        .then(({ id: _id, ...rest }) => {
+          setForm(rest);
+          setOriginalGroups(rest.groups);
+        })
         .catch((e: Error) => setError(e.message));
     }
   }, [id, isNew, auth.isCoach]);
+
+  // Om inloggningen laddades efter att formuläret skapades: förvälj tränarens första grupp.
+  const firstGroup = auth.myGroups[0];
+  useEffect(() => {
+    if (isNew && firstGroup) setForm((f) => (f && f.groups.length === 0 ? { ...f, groups: [firstGroup] } : f));
+  }, [isNew, firstGroup]);
 
   const byId = useMemo(() => new Map(bank.map((e) => [e.id, e])), [bank]);
 
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.isCoach) return <LoginForm />;
   if (!form) return <main className="page">{error ? <p className="alert">{error}</p> : <p className="muted">Hämtar pass…</p>}</main>;
+
+  const mine = (g: Group) => auth.myGroups.includes(g);
+  const readOnly = !isNew && !originalGroups.every(mine);
+  // Visa tränarens grupper, plus ev. andra grupper som redan finns på passet (låsta).
+  const shownGroups = GROUPS.filter((g) => mine(g) || form.groups.includes(g));
 
   const set = <K extends keyof SessionInput>(key: K, value: SessionInput[K]) => setForm({ ...form, [key]: value });
 
@@ -99,7 +115,14 @@ export function SessionEditor() {
         <h1 className="page-title">{isNew ? 'Nytt pass' : 'Ändra pass'}</h1>
       </div>
 
+      {readOnly && (
+        <p className="alert">
+          Passet gäller {originalGroups.join(', ')} och du kan bara ändra pass för dina grupper ({auth.myGroups.join(', ') || 'inga'}).
+        </p>
+      )}
+
       <form className="editor-grid" onSubmit={(e) => save(true, e)}>
+        <fieldset className="editor-fieldset" disabled={readOnly}>
         <section className="card form">
           {isNew && templates.length > 0 && (
             <label>Utgå från mall
@@ -118,10 +141,11 @@ export function SessionEditor() {
           <fieldset>
             <legend>Grupper</legend>
             <div className="chips">
-              {GROUPS.map((g) => (
-                <button key={g} type="button" className={`toggle${form.groups.includes(g) ? ' on' : ''}`} aria-pressed={form.groups.includes(g)} onClick={() => toggleGroup(g)}>{g}</button>
+              {shownGroups.map((g) => (
+                <button key={g} type="button" className={`toggle${form.groups.includes(g) ? ' on' : ''}`} aria-pressed={form.groups.includes(g)} disabled={!mine(g)} onClick={() => toggleGroup(g)}>{g}</button>
               ))}
             </div>
+            {shownGroups.length === 0 && <p className="alert">Du har inga grupper. Be admin lägga till dig i en grupp.</p>}
           </fieldset>
           <label>Rubrik<input required maxLength={100} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="T.ex. Fram–bak: friåkning och kortkäpp" /></label>
           <label>Kort beskrivning<textarea rows={4} maxLength={2000} value={form.description} onChange={(e) => set('description', e.target.value)} /></label>
@@ -156,11 +180,12 @@ export function SessionEditor() {
             {!isNew && <button type="button" className="btn btn-danger-ghost" onClick={remove}>Ta bort</button>}
             <span className="spacer" />
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save(false)}>Spara utkast</button>
-            <button type="submit" className="btn btn-primary" disabled={busy || form.groups.length === 0}>
+            <button type="submit" className="btn btn-primary" disabled={busy || form.groups.length === 0 || !form.groups.every(mine)}>
               {busy ? 'Sparar…' : form.published ? 'Spara' : 'Publicera'}
             </button>
           </div>
         </section>
+        </fieldset>
       </form>
 
       {picking && (

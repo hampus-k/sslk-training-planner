@@ -50,14 +50,18 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal(login.status, 200);
   assert.match(login.setCookie!, /HttpOnly/);
   const admin = cookieOf(login.setCookie);
-  assert.deepEqual((await call('GET', '/api/auth/me', undefined, admin)).body, { username: 'admin', role: 'admin' });
+  assert.deepEqual((await call('GET', '/api/auth/me', undefined, admin)).body, { username: 'admin', role: 'admin', groups: [] });
 
   // Bootstrap gäller bara när inga användare finns.
   process.env.ADMIN_USERNAME = 'annan';
   assert.equal((await call('POST', '/api/auth/login', { username: 'annan', password: 'admin1' })).status, 401);
 
-  assert.equal((await call('POST', '/api/users', { username: 'anna', password: 'hemligt1' }, admin)).status, 201);
-  assert.equal((await call('POST', '/api/users', { username: 'anna', password: 'hemligt1' }, admin)).status, 409);
+  assert.equal((await call('POST', '/api/users', { username: 'anna', password: 'hemligt1' }, admin)).status, 400, 'tränare utan grupp');
+  assert.equal((await call('POST', '/api/users', { username: 'anna', password: 'hemligt1', groups: ['U99'] }, admin)).status, 400);
+  const created = await call('POST', '/api/users', { username: 'anna', password: 'hemligt1', groups: ['U14', 'U10', 'U14'] }, admin);
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.body.groups, ['U10', 'U14']);
+  assert.equal((await call('POST', '/api/users', { username: 'anna', password: 'hemligt1', groups: ['U14'] }, admin)).status, 409);
   const anna = cookieOf((await call('POST', '/api/auth/login', { username: 'anna', password: 'hemligt1' })).setCookie);
 
   assert.equal((await call('GET', '/api/users', undefined, anna)).status, 403);
@@ -74,6 +78,16 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal((await call('GET', '/api/sessions?group=U99')).status, 400);
   assert.equal((await call('POST', '/api/sessions', { ...pass, end: '08:00' }, anna)).status, 400);
 
+  assert.deepEqual((await call('GET', '/api/auth/me', undefined, anna)).body.groups, ['U10', 'U14']);
+  // Grupptillhörighet: anna (U10, U14) får inte hantera U16-pass
+  assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U14', 'U16'] }, anna)).status, 403);
+  const u16 = await call('POST', '/api/sessions', { ...pass, groups: ['U16'] }, admin);
+  assert.equal(u16.status, 201, 'admin får hantera alla grupper');
+  assert.equal((await call('PUT', `/api/sessions/${u16.body.id}`, pass, anna)).status, 403, 'kan inte ta över annat lags pass');
+  assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, anna)).status, 403);
+  assert.equal((await call('PUT', `/api/sessions/${published.body.id}`, { ...pass, groups: ['U16'] }, anna)).status, 403);
+  assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U10'] }, anna)).status, 201, 'U10 finns');
+
   const upd = await call('PUT', `/api/sessions/${published.body.id}`, { ...pass, title: 'Ny', published: true }, anna);
   assert.equal(upd.body.title, 'Ny');
   assert.equal((await call('DELETE', '/api/exercises/swiss-drill', undefined, anna)).status, 409);
@@ -85,6 +99,8 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal((await call('DELETE', '/api/users/admin', undefined, admin)).status, 400);
   assert.equal((await call('PUT', '/api/users/admin', { role: 'tranare' }, admin)).status, 400);
   assert.equal((await call('PUT', '/api/users/anna', { password: 'nyttlosen' }, admin)).status, 200);
+  assert.deepEqual((await call('PUT', '/api/users/anna', { groups: ['U16'] }, admin)).body.groups, ['U16']);
+  assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, anna)).status, 204, 'ny grupp gäller direkt');
   assert.equal((await call('DELETE', '/api/users/anna', undefined, admin)).status, 204);
   assert.equal((await call('GET', '/api/auth/me', undefined, anna)).body, null, 'borttagen användare är utloggad');
   assert.equal((await call('POST', '/api/sessions', pass, anna)).status, 401);
