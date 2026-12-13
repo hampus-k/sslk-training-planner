@@ -1,0 +1,464 @@
+{
+  "exercises": [
+    {
+      "id": "trana-starter",
+      "name": "Träna starter",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida",
+        "upp-ned"
+      ],
+      "description": "",
+      "course": {
+        "age": "0–21 år",
+        "level": "Nybörjare",
+        "focus": "Balans, sidorörelser, upp–ned, reaktion",
+        "setup": "Alt 1: parallellstart eller skicrossgrind följd av rollers. Alt 2: startgrind med 2–3 slalom- eller storslalomkäppar direkt efter.",
+        "task": "Träna starten: ut ur grinden och in i första svängarna.",
+        "purpose": "Tajming, reaktion och balans.",
+        "challenge": "Börja flackt och öka lutningen. Lägg till fler moment efter starten.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-1.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "utrymme-storslalom",
+      "name": "Utrymme storslalom",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "upp-ned",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "6–16 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Rotation, fram–bak, böj–sträck",
+        "setup": "Storslalombana. Borra ner en borst ca 0,5 m från svängkäppen och en ca 1,5 m ovanför den.",
+        "task": "Lägg svängen tätt utanför borsten med skidorna på skär.",
+        "purpose": "Förstå att man måste lämna utrymme vid käppen för att få en rund sväng.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-2.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "korridorhas-med-vandning",
+      "name": "Korridorhas med vändning",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "upp-ned",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "10–16 år",
+        "level": "Alla",
+        "focus": "Rotation, fram–bak, böj–sträck",
+        "setup": "Käppar rakt i fallinjen i två led som bildar en korridor. Vissa partier tätt (ca 4 m), andra glesare (ca 6 m).",
+        "task": "Hasa ner i korridoren och flytta tyngdpunkten fram och tillbaka. Vrid underkroppen mellan partierna så att spetsarna pekar åt andra hållet – då byter du ytterskida.",
+        "purpose": "Rotation mellan över- och underkropp, och att tyngdpunkten styr skidan i sidled. Håll överkroppen vänd mot fallinjen hela tiden.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-3.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "parallelslalom",
+      "name": "Parallelslalom",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "upp-ned"
+      ],
+      "description": "",
+      "course": {
+        "age": "6–21 år",
+        "level": "Nybörjare",
+        "focus": "Upp–ned, böj–sträck",
+        "setup": "Två likadana banor bredvid varandra med storslalomkäppar på parallellavstånd (ca 15 m). Tips: lägg en käpp tvärs över två gånger för att mäta ut placeringen.",
+        "task": "Åk så snabbt du kan genom svängarna – gärna mot en kompis.",
+        "purpose": "Högt tempo och kantning för runda svängar.",
+        "challenge": "Varierad terräng och underlag, terrängvågor, tält eller andra hinder som utmanar balansen.",
+        "image": "/banor/parallelslalom.svg",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "parallelslalom-med-hopp",
+      "name": "Parallelslalom med hopp",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "upp-ned"
+      ],
+      "description": "",
+      "course": {
+        "age": "6–21 år",
+        "level": "Nybörjare",
+        "focus": "Upp–ned, böj–sträck",
+        "setup": "Som parallelslalom, med ett litet hopp i varje bana.",
+        "task": "Åk så snabbt du kan genom svängarna och över hoppet – gärna mot en kompis.",
+        "purpose": "Högt tempo, kantning och balans i luften och i landningen.",
+        "challenge": "Varierad terräng och underlag, terrängvågor, större hopp.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-4.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "diagonala-staket",
+      "name": "Diagonala staket",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida"
+      ],
+      "description": "",
+      "course": {
+        "age": "6–21 år",
+        "level": "Alla",
+        "focus": "Skidtekniska grundfärdigheter",
+        "setup": "Käppar i ett staket som går diagonalt över fallinjen, med slalomavstånd.",
+        "task": "Åk mellan käpparna med rena skär och fokus på ytterskidan.",
+        "purpose": "Kantregleringen utmanas när backen lutar med och mot dig.",
+        "challenge": "Från plant till brantare, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-5.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "hajfena",
+      "name": "Hajfena",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–16 år",
+        "level": "Fortsättning",
+        "focus": "Balans, sidorörelser",
+        "setup": "Storslalombana med enkel sväng i sväng. En slalomkäpp (hajfenan) sticker ut 3–5 dm från svängkäppen på ovansidan, där åkaren passerar.",
+        "task": "Lyft innerskidan förbi hajfenan och låt ytterskidan skära.",
+        "purpose": "Balans och tillit till ytterskidan.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana. Obs: anpassa banan så att skaderisken blir låg.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-6.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "banor-utanfor-pisten",
+      "name": "Banor utanför pisten",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "upp-ned",
+        "inspiration"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–16 år",
+        "level": "Fortsättning",
+        "focus": "Upp–ned, böj–sträck",
+        "setup": "Borra ner käppar och/eller kortkäppar med slalomavstånd i ojämn terräng eller terrängvågor.",
+        "task": "Sväng runt käpparna och anpassa rörelserna så att skidorna hela tiden är i snön.",
+        "purpose": "Balans, koordination och riktningsändring när underlaget är utmaningen.",
+        "challenge": "Terrängvågor, offpist, lössnö, puckel, små hopp, varierad lutning, sämre sikt.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-7.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "fartparallell",
+      "name": "Fartparallell",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "upp-ned"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–16 år",
+        "level": "Fortsättning",
+        "focus": "Upp–ned, balans, böj–sträck",
+        "setup": "Två tydliga starter bredvid varandra, ett markerat fartområde på ca 30–60 m och två mål med tydlig stoppsträcka.",
+        "task": "Glid rakt ner på plana skidor i fartställning – vem är snabbast?",
+        "purpose": "Hitta en effektiv och aerodynamisk fartställning.",
+        "challenge": "Brantare terräng, terrängvågor, ett litet hopp.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-8.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "trekappsbana",
+      "name": "Trekäppsbana",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–16 år",
+        "level": "Fortsättning",
+        "focus": "Balans, sidorörelser, rotation",
+        "setup": "Tre kortkäppar eller slalomkäppar i rak linje, ca 5 m emellan. En längre sväng (ca 9 m) leder till nästa grupp om tre, osv.",
+        "task": "Åk sväng i sväng runt käpparna.",
+        "purpose": "Balans och rytmväxling: korta – långa – korta svängar.",
+        "challenge": "Brantare terräng, hårdare eller mjukare underlag, kortare avstånd.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-9.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "ingangsbana",
+      "name": "Ingångsbana",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Sidorörelser, fram–bak, rotation, böj–sträck",
+        "setup": "Sätt en bana som du vill ha den och placera en borst i ingången till varje sväng.",
+        "task": "Börja kanta först nedanför borsten.",
+        "purpose": "Linjeval – att hitta rätt linje in i svängen.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana. Fungerar i alla discipliner.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-10.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "harnalsbana",
+      "name": "Hårnålsbana",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "inspiration"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Skidmotorik",
+        "setup": "Några öppna slalomsvängar, en hårnål och sedan öppna svängar igen.",
+        "task": "Åk med mjuka övergångar när rytmen ändras.",
+        "purpose": "Rytm- och tempoväxling mellan stora och små svängar.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-11.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "kombination-lang-kort-svang",
+      "name": "Kombination lång–kort sväng",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Alla",
+        "focus": "Överkroppsstabilitet, rotation",
+        "setup": "Tre käppar i fallinjen där den mittersta är en kortkäpp.",
+        "task": "Håll överkroppen stilla och låt underkroppen arbeta i svängarna.",
+        "purpose": "Separation mellan över- och underkropp, rotation och balans.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-12.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "krontraning",
+      "name": "Krönträning",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "upp-ned"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Skidmotorik",
+        "setup": "En bana i kuperad terräng med flera krön.",
+        "task": "Åk banan och håll kontakten med snön över krönen. Håll överkroppen mot fallinjen.",
+        "purpose": "Mjuka övergångar när terrängen och rytmen ändras.",
+        "challenge": "Brantare terräng, större terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-13.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "linjeval-i-storslalom",
+      "name": "Linjeval i storslalom",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Sidorörelser, böj–sträck, fram–bak, rotation",
+        "setup": "Storslalombana med tre borstar i ingången till varje sväng.",
+        "task": "Börja kanta ovanför borstarna och passera utanför både borstar och käpp.",
+        "purpose": "Linjeval – hög och tidig sväng.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-14.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "langsvang-storslalom-och-slalom",
+      "name": "Långsväng storslalom och slalom",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "inspiration"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Skidmotorik",
+        "setup": "Storslalom- eller slalombana. Några öppna svängar, sedan en port som leder in i en längre sväng före nästa port.",
+        "task": "Åk med mjuka övergångar när rytmen ändras.",
+        "purpose": "Rytm- och tempoväxling.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-15.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "akning-i-vertikal",
+      "name": "Åkning i vertikal",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "inspiration"
+      ],
+      "description": "",
+      "course": {
+        "age": "9–21 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Skidmotorik",
+        "setup": "Slalombana: några öppna svängar, en vertikal med 3–5 svängar och några öppna svängar i slutet. Vertikalen kan sättas rakt i fallinjen eller på skrå.",
+        "task": "Åk med mjuka övergångar in i och ut ur vertikalen.",
+        "purpose": "Rytm- och tempoväxling.",
+        "challenge": "Brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-16.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "staket-med-utbrytning",
+      "name": "Staket med utbrytning",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "12–16 år",
+        "level": "Fortsättning",
+        "focus": "Balans, sidorörelser, rotation",
+        "setup": "Börja med ett staket. Efter ca sex svängar ökar du avståndet och flyttar banan ca 1,5 m i sidled (traversering). Sedan ett nytt staket, och så vidare.",
+        "task": "Åkaren väljer själv vilken sida av första porten hen åker på.",
+        "purpose": "Balans och anpassning av kantningen.",
+        "challenge": "Successivt brantare terräng, terrängvågor, längre bana.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-17.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "stavmarkering",
+      "name": "Stavmarkering",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida",
+        "upp-ned",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "12–16 år",
+        "level": "Fortsättning",
+        "focus": "Rotation, sidorörelser, böj–sträck",
+        "setup": "Sväng-i-sväng-slalom med kortkäppar eller slalomkäppar. Markera med borst eller färg där staven ska sättas – låt gärna en åkare åka först och markera efter hens spår.",
+        "task": "Åk banan och sätt staven på markeringen i varje sväng.",
+        "purpose": "Förstå var staven ska sättas för att häva svängkraften och få rytm.",
+        "challenge": "Börja medelbrant och öka lutningen. Ju brantare, desto viktigare stavisättning.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-18.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "svangvaxling",
+      "name": "Svängväxling",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "12–16 år",
+        "level": "Nybörjare–fortsättning",
+        "focus": "Sidorörelser, balans, rotation",
+        "setup": "Börja med käppar i ett staket och öka sedan traverseringen successivt.",
+        "task": "Åk banan från start till mål.",
+        "purpose": "Kanta rätt, anpassa rörelserna till riktningsändringarna och öva tajming.",
+        "challenge": "Annan terräng, olika underlag.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-19.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    },
+    {
+      "id": "storslalom-med-slalomavstand",
+      "name": "Storslalom med slalomavstånd",
+      "kind": "bana",
+      "youtubeId": "",
+      "categories": [
+        "fram-bak",
+        "sida-sida",
+        "rotation"
+      ],
+      "description": "",
+      "course": {
+        "age": "14–16 år",
+        "level": "Fortsättning–avancerad",
+        "focus": "Sidorörelser, rotation, balans, fram–bak",
+        "setup": "Storslalomkäppar med långt slalomavstånd.",
+        "task": "Åk på skär med överkroppen nedåt i backen, utan att röra käpparna.",
+        "purpose": "Förstå att ytterskidan styr svängen och att överkroppen håller position mot fallinjen.",
+        "challenge": "Terräng, underlag och käppavstånd.",
+        "image": "https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-20.png",
+        "source": "https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor"
+      }
+    }
+  ]
+}

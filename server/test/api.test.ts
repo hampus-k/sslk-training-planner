@@ -127,3 +127,13 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal((await call('POST', '/api/sessions', pass, anna)).status, 401);
   assert.equal((await call('PATCH', '/api/sessions')).status, 405);
 });
+
+test('metodiska banor läggs till en gång, även i befintlig databas', async () => {
+  const bana = { id: 'trekappsbana', name: 'Trekäppsbana', kind: 'bana' as const, youtubeId: '', categories: [], description: '',
+    course: { age: '', level: '', focus: '', setup: 'x', task: '', purpose: '', challenge: '', image: '', source: '' } };
+  assert.equal(store.addExercisesOnce('test-banor', [bana]), 1);
+  assert.equal((await call('GET', '/api/exercises')).body.find((e: { id: string }) => e.id === 'trekappsbana').kind, 'bana');
+  store.exercises.remove('trekappsbana');
+  assert.equal(store.addExercisesOnce('test-banor', [bana]), 0, 'borttagen bana kommer inte tillbaka');
+  assert.equal(store.exercises.get('trekappsbana'), null);
+});

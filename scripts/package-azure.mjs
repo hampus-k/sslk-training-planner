@@ -7,6 +7,7 @@
 //   server.mjs    servern i en fil (inga node_modules)
 //   web/          webbappen
 //   seed.json     övningsbanken som fylls i första gången
+//   banor.json    metodiska banor (läggs till en gång, även i befintlig databas)
 //   package.json  "npm start"
 //   web.config    för IIS/iisnode på Windows (ignoreras på Linux)
 //   iisnode.cjs   startfil för iisnode (laddar server.mjs)
@@ -26,6 +27,7 @@ mkdirSync(out, { recursive: true });
 cpSync(join(root, 'server', 'dist', 'server.mjs'), join(out, 'server.mjs'));
 cpSync(join(root, 'app', 'dist'), join(out, 'web'), { recursive: true });
 cpSync(join(root, 'data', 'seed.json'), join(out, 'seed.json'));
+cpSync(join(root, 'data', 'banor.json'), join(out, 'banor.json'));
 
 writeFileSync(join(out, 'package.json'), JSON.stringify({
   name: 'sslk-pass',

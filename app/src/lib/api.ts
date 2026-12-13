@@ -12,14 +12,33 @@ export type Category = (typeof CATEGORIES)[number]['id'];
 
 export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
+/** Metodisk bana: uppställning och instruktioner i stället för video. */
+export interface Course {
+  age: string;
+  level: string;
+  focus: string;
+  setup: string;
+  task: string;
+  purpose: string;
+  challenge: string;
+  image: string;
+  source: string;
+}
+
+export const emptyCourse = (): Course => ({ age: '', level: '', focus: '', setup: '', task: '', purpose: '', challenge: '', image: '', source: '' });
+
 export interface Exercise {
   id: string;
   name: string;
+  kind?: 'video' | 'bana';
   youtubeId: string;
   categories: Category[];
   description: string;
+  course?: Course;
   needsName?: boolean;
 }
+
+export const isCourse = (e: Exercise) => e.kind === 'bana';
 
 export interface SessionExercise {
   exerciseId: string;
@@ -97,9 +116,11 @@ export const api = {
 
 export interface ExerciseInput {
   name: string;
+  kind: 'video' | 'bana';
   youtube: string;
   categories: Category[];
   description: string;
+  course?: Course;
 }
 
 export type Role = 'admin' | 'tranare';

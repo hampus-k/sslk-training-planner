@@ -1,4 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
+import type { Exercise } from '../lib/api';
 
 // Utan nät eller om videon tagits bort: visa bara den mörka rutan.
 const hide = (e: SyntheticEvent<HTMLImageElement>) => {
@@ -43,6 +44,12 @@ export function VideoEmbed({ youtubeId, title }: Props) {
   );
 }
 
-export function Thumb({ youtubeId }: { youtubeId: string }) {
-  return <img className="thumb" src={`https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`} alt="" loading="lazy" onError={hide} />;
+/** Liten bild i listor: videons miniatyr eller banans skiss. */
+export function Thumb({ exercise }: { exercise: Exercise }) {
+  if (exercise.kind === 'bana') {
+    return exercise.course?.image
+      ? <img className="thumb thumb-course" src={exercise.course.image} alt="" loading="lazy" onError={hide} />
+      : <span className="thumb thumb-course" />;
+  }
+  return <img className="thumb" src={`https://i.ytimg.com/vi/${exercise.youtubeId}/mqdefault.jpg`} alt="" loading="lazy" onError={hide} />;
 }

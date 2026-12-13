@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 640" role="img" aria-label="Parallelslalom: två likadana storslalombanor bredvid varandra">
+  <title>Parallelslalom – egen skiss för SSLK Pass</title>
+  <rect width="520" height="640" fill="#fff"/>
+  <defs>
+    <g id="r"><path d="M-14 0v-34M14 0v-34" stroke="#b5272d" stroke-width="4"/><rect x="-14" y="-38" width="28" height="18" fill="#b5272d"/></g>
+    <g id="b"><path d="M-14 0v-34M14 0v-34" stroke="#2f6fd0" stroke-width="4"/><rect x="-14" y="-38" width="28" height="18" fill="#2f6fd0"/></g>
+  </defs>
+  <!-- start -->
+  <path d="M150 30v34M180 30v34M340 30v34M370 30v34" stroke="#2f6fd0" stroke-width="4"/>
+  <!-- vänster bana (blå) och höger bana (röd), storslalomkäppar på parallellavstånd -->
+  <g fill="none" stroke-width="2" stroke-dasharray="7 5">
+    <path d="M165 70 C 160 110, 100 130, 110 175 S 230 240, 225 285 S 100 350, 110 395 S 230 460, 225 505 S 140 580, 160 625" stroke="#5b84d6"/>
+    <path d="M355 70 C 350 110, 290 130, 300 175 S 420 240, 415 285 S 290 350, 300 395 S 420 460, 415 505 S 330 580, 350 625" stroke="#e8534f"/>
+  </g>
+  <use href="#b" x="130" y="185"/><use href="#b" x="205" y="295"/><use href="#b" x="130" y="405"/><use href="#b" x="205" y="515"/>
+  <use href="#r" x="320" y="185"/><use href="#r" x="395" y="295"/><use href="#r" x="320" y="405"/><use href="#r" x="395" y="515"/>
+</svg>

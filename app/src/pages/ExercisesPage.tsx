@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { IconSearch } from '../components/Icons';
+import { CourseChips, CourseDetails, CourseImage } from '../components/CourseView';
 import { VideoEmbed } from '../components/VideoEmbed';
-import { api, CATEGORIES, categoryLabel, type Category, type Exercise, type ExerciseInput } from '../lib/api';
+import { api, CATEGORIES, categoryLabel, emptyCourse, type Category, type Course, type Exercise, type ExerciseInput } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 /** Övningsbanken. Alla kan titta; tränare kan lägga till och ändra. */
@@ -10,7 +11,7 @@ export function ExercisesPage() {
   const [list, setList] = useState<Exercise[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<Category | 'alla'>('alla');
+  const [cat, setCat] = useState<Category | 'alla' | 'banor'>('alla');
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null);
 
   const load = () => api.exercises().then(setList).catch((e: Error) => setError(e.message));
@@ -20,7 +21,7 @@ export function ExercisesPage() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (list ?? []).filter((e) => (cat === 'alla' || e.categories.includes(cat)) && (!q || e.name.toLowerCase().includes(q)));
+    return (list ?? []).filter((e) => (cat === 'alla' || (cat === 'banor' ? e.kind === 'bana' : e.categories.includes(cat))) && (!q || e.name.toLowerCase().includes(q)));
   }, [list, query, cat]);
 
   return (
@@ -35,9 +36,9 @@ export function ExercisesPage() {
         <input type="search" placeholder="Sök övning…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
       <div className="filter-row light">
-        {(['alla', ...CATEGORIES.map((c) => c.id)] as const).map((c) => (
+        {(['alla', 'banor', ...CATEGORIES.map((c) => c.id)] as const).map((c) => (
           <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-            {c === 'alla' ? 'Alla' : categoryLabel(c)}
+            {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : categoryLabel(c)}
           </button>
         ))}
       </div>
@@ -58,11 +59,18 @@ export function ExercisesPage() {
       <div className="exercise-grid">
         {visible.map((e) => (
           <article key={e.id} className="card exercise">
-            <VideoEmbed youtubeId={e.youtubeId} title={e.name} />
+            {e.kind === 'bana' ? <CourseImage exercise={e} /> : <VideoEmbed youtubeId={e.youtubeId} title={e.name} />}
             <div className="exercise-body">
+              {e.kind === 'bana' && <CourseChips exercise={e} />}
               <h3>{e.name}</h3>
               <p className="muted small">{e.categories.map(categoryLabel).join(' · ')}</p>
               {e.description && <p className="prewrap">{e.description}</p>}
+              {e.kind === 'bana' && (
+                <details className="course-more">
+                  <summary>Så gör du</summary>
+                  <CourseDetails exercise={e} />
+                </details>
+              )}
               {isCoach && (
                 <button className="btn btn-ghost btn-small" onClick={() => setEditing(e)}>
                   {e.needsName ? 'Namnge övningen' : 'Ändra'}
@@ -79,12 +87,18 @@ export function ExercisesPage() {
 function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | null; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState<ExerciseInput>({
     name: exercise && !exercise.needsName ? exercise.name : '',
-    youtube: exercise ? `https://www.youtube.com/watch?v=${exercise.youtubeId}` : '',
+    kind: exercise?.kind === 'bana' ? 'bana' : 'video',
+    youtube: exercise?.youtubeId ? `https://www.youtube.com/watch?v=${exercise.youtubeId}` : '',
+    course: exercise?.course ?? emptyCourse(),
     categories: exercise?.categories ?? [],
     description: exercise?.description ?? '',
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const course = form.course ?? emptyCourse();
+  const setCourse = (k: keyof Course, v: string) => setForm((f) => ({ ...f, course: { ...(f.course ?? emptyCourse()), [k]: v } }));
+  const isBana = form.kind === 'bana';
 
   const toggleCat = (c: Category) =>
     setForm((f) => ({ ...f, categories: f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c] }));
@@ -94,8 +108,9 @@ function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | nul
     setBusy(true);
     setError(null);
     try {
-      if (exercise) await api.updateExercise(exercise.id, form);
-      else await api.createExercise(form);
+      const body = isBana ? { ...form, youtube: '' } : { ...form, course: undefined };
+      if (exercise) await api.updateExercise(exercise.id, body);
+      else await api.createExercise(body);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -116,9 +131,36 @@ function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | nul
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>{exercise ? 'Ändra övning' : 'Ny övning'}</h2>
+      <h2>{exercise ? (isBana ? 'Ändra bana' : 'Ändra övning') : 'Ny övning'}</h2>
+      {!exercise && (
+        <fieldset>
+          <legend>Typ</legend>
+          <div className="chips">
+            <button type="button" className={`toggle${!isBana ? ' on' : ''}`} aria-pressed={!isBana} onClick={() => setForm({ ...form, kind: 'video' })}>Video</button>
+            <button type="button" className={`toggle${isBana ? ' on' : ''}`} aria-pressed={isBana} onClick={() => setForm({ ...form, kind: 'bana' })}>Metodisk bana</button>
+          </div>
+        </fieldset>
+      )}
       <label>Namn<input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-      <label>YouTube-länk<input required inputMode="url" value={form.youtube} onChange={(e) => setForm({ ...form, youtube: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>
+      {!isBana && (
+        <label>YouTube-länk<input required inputMode="url" value={form.youtube} onChange={(e) => setForm({ ...form, youtube: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>
+      )}
+      {isBana && (
+        <>
+          <div className="grid-2">
+            <label>Ålder<input maxLength={40} value={course.age} onChange={(e) => setCourse('age', e.target.value)} placeholder="T.ex. 9–16 år" /></label>
+            <label>Nivå<input maxLength={40} value={course.level} onChange={(e) => setCourse('level', e.target.value)} placeholder="T.ex. Fortsättning" /></label>
+          </div>
+          <label>Fokus<input maxLength={100} value={course.focus} onChange={(e) => setCourse('focus', e.target.value)} placeholder="T.ex. Balans, sidorörelser" /></label>
+          <label>Så sätter du banan<textarea required rows={3} maxLength={1000} value={course.setup} onChange={(e) => setCourse('setup', e.target.value)} /></label>
+          <label>Uppgift<textarea rows={2} maxLength={1000} value={course.task} onChange={(e) => setCourse('task', e.target.value)} /></label>
+          <label>Syfte<textarea rows={2} maxLength={1000} value={course.purpose} onChange={(e) => setCourse('purpose', e.target.value)} /></label>
+          <label>Utmana<textarea rows={2} maxLength={1000} value={course.challenge} onChange={(e) => setCourse('challenge', e.target.value)} /></label>
+          <label>Bild (länk till skiss på Kunskapsarenan)
+            <input inputMode="url" value={course.image} onChange={(e) => setCourse('image', e.target.value)} placeholder="https://cms.kunskapsarenan.se/…" />
+          </label>
+        </>
+      )}
       <fieldset>
         <legend>Kategorier</legend>
         <div className="chips">

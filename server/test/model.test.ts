@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { parseExercise, parseSession, parseYoutubeId, ValidationError } from '../src/model.js';
 
@@ -46,4 +47,28 @@ test('övning kräver giltig video och kända kategorier', () => {
   assert.equal(ex.youtubeId, 's-AEEhmZBk4');
   assert.throws(() => parseExercise({ name: 'X', youtube: 'nope', categories: [] }, 'x'), ValidationError);
   assert.throws(() => parseExercise({ name: 'X', youtube: 's-AEEhmZBk4', categories: ['fel'] }, 'x'), ValidationError);
+});
+
+test('metodisk bana: ingen video, kräver uppställning, bara tillåtna bildkällor', () => {
+  const bana = {
+    kind: 'bana', name: 'Trekäppsbana', categories: ['sida-sida'],
+    course: { setup: 'Tre käppar', task: 'Åk', image: 'https://cms.kunskapsarenan.se/assets/x/bild-9.png', source: 'https://kunskapsarenan.se/x' },
+  };
+  const e = parseExercise(bana, 'trekappsbana');
+  assert.equal(e.kind, 'bana');
+  assert.equal(e.youtubeId, '');
+  assert.equal(e.course?.setup, 'Tre käppar');
+  assert.equal(parseExercise({ ...bana, course: { ...bana.course, image: '/banor/parallelslalom.svg' } }, 'x').course?.image, '/banor/parallelslalom.svg');
+  assert.throws(() => parseExercise({ ...bana, course: { ...bana.course, setup: '' } }, 'x'), ValidationError);
+  assert.throws(() => parseExercise({ ...bana, course: { ...bana.course, image: 'https://evil.example/x.png' } }, 'x'), ValidationError);
+  assert.throws(() => parseExercise({ ...bana, course: { ...bana.course, image: 'javascript:alert(1)' } }, 'x'), ValidationError);
+  assert.throws(() => parseExercise({ ...bana, course: { ...bana.course, source: 'javascript:alert(1)' } }, 'x'), ValidationError);
+  // Vanliga övningar kräver fortfarande video
+  assert.throws(() => parseExercise({ name: 'x', categories: [] }, 'x'), ValidationError);
+});
+
+test('alla banor i data/banor.json är giltiga', () => {
+  const { exercises } = JSON.parse(readFileSync(new URL('../../../data/banor.json', import.meta.url), 'utf8'));
+  assert.equal(exercises.length, 21);
+  for (const e of exercises) assert.deepEqual(parseExercise(e, e.id), e, e.id);
 });

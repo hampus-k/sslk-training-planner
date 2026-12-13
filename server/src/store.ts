@@ -13,7 +13,7 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { User } from './auth.js';
 import type { Exercise, Session, Template } from './model.js';
 
-type Kind = 'session' | 'exercise' | 'template' | 'user';
+type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta';
 
 class Collection<T> {
   private readonly listStmt: StatementSync;
@@ -60,6 +60,8 @@ export class Store {
   readonly exercises: Collection<Exercise>;
   readonly templates: Collection<Template>;
   readonly users: Collection<User>;
+  /** Markeringar för engångsuppdateringar av innehåll */
+  private readonly meta: Collection<{ id: string; at: string }>;
 
   /** file = ':memory:' för tester. */
   constructor(file: string, { exclusive = false } = {}) {
@@ -80,6 +82,20 @@ export class Store {
     this.exercises = new Collection<Exercise>(this.db, 'exercise', (e) => e.id);
     this.templates = new Collection<Template>(this.db, 'template', (t) => t.id);
     this.users = new Collection<User>(this.db, 'user', (u) => u.username);
+    this.meta = new Collection<{ id: string; at: string }>(this.db, 'meta', (m) => m.id);
+  }
+
+  /**
+   * Lägger till nya övningar en gång per nyckel (t.ex. de metodiska banorna), även i en
+   * befintlig databas. Övningar som redan finns rörs inte, och sådant som tagits bort
+   * efteråt kommer inte tillbaka.
+   */
+  addExercisesOnce(key: string, list: Exercise[]): number {
+    if (this.meta.get(key)) return 0;
+    let n = 0;
+    for (const e of list) if (!this.exercises.get(e.id)) (this.exercises.put(e), n++);
+    this.meta.put({ id: key, at: new Date().toISOString() });
+    return n;
   }
 
   /**

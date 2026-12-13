@@ -26,6 +26,7 @@ const dataDir = resolve(
 );
 const webRoot = first([join(here, 'web'), resolve(here, '../../app/dist')].filter((p) => existsSync(join(p, 'index.html'))));
 const seedFile = first([join(here, 'seed.json'), resolve(here, '../../data/seed.json')]);
+const banorFile = first([join(here, 'banor.json'), resolve(here, '../../data/banor.json')]);
 
 if (inAzure && (process.env.SESSION_SECRET ?? '').length < 16) {
   console.error('SESSION_SECRET saknas eller är kortare än 16 tecken. Lägg till den under Miljövariabler.');
@@ -37,6 +38,10 @@ if (seedFile) {
   if (seeded.exercises || seeded.templates) {
     console.log(`Fyllde övningsbanken: ${seeded.exercises} övningar, ${seeded.templates} passmallar.`);
   }
+}
+if (banorFile) {
+  const added = store.addExercisesOnce('banor-ledarguiden-v1', JSON.parse(readFileSync(banorFile, 'utf8')).exercises);
+  if (added) console.log(`Lade till ${added} metodiska banor i övningsbanken.`);
 }
 if (store.users.count() === 0 && !process.env.ADMIN_PASSWORD) {
   console.error('Inga användare finns. Sätt ADMIN_USERNAME och ADMIN_PASSWORD och logga in för att skapa admin.');

@@ -15,7 +15,7 @@ interface Props {
 export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<Category | 'alla'>('alla');
+  const [cat, setCat] = useState<Category | 'alla' | 'banor'>('alla');
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises.filter(
-      (e) => (cat === 'alla' || e.categories.includes(cat)) && (!q || e.name.toLowerCase().includes(q)),
+      (e) => (cat === 'alla' || (cat === 'banor' ? e.kind === 'bana' : e.categories.includes(cat))) && (!q || e.name.toLowerCase().includes(q)),
     );
   }, [exercises, query, cat]);
 
@@ -47,9 +47,9 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
           <input type="search" placeholder="Sök övning…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="filter-row">
-          {(['alla', ...CATEGORIES.map((c) => c.id)] as const).map((c) => (
+          {(['alla', 'banor', ...CATEGORIES.map((c) => c.id)] as const).map((c) => (
             <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-              {c === 'alla' ? 'Alla' : categoryLabel(c)}
+              {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : categoryLabel(c)}
             </button>
           ))}
         </div>
@@ -58,11 +58,11 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
         {visible.length === 0 && <p className="empty">Inga övningar matchar.</p>}
         {visible.map((e) => (
           <label key={e.id} className="pick-row">
-            <Thumb youtubeId={e.youtubeId} />
+            <Thumb exercise={e} />
             <span className="pick-text">
               <span className="pick-name">{e.name}</span>
               <span className="pick-cats">
-                {e.categories.map(categoryLabel).join(' · ') || 'Ingen kategori'}
+                {e.kind === 'bana' && `Metodisk bana · ${e.course?.age ?? ''} · `}{e.categories.map(categoryLabel).join(' · ') || 'Ingen kategori'}
                 {alreadySelected.includes(e.id) && ' · redan i passet'}
               </span>
             </span>

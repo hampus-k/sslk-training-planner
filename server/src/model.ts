@@ -6,12 +6,31 @@ export type Group = (typeof GROUPS)[number];
 export const CATEGORIES = ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
+/** Metodisk bana: uppställning och instruktioner i stället för video. */
+export interface Course {
+  age: string;
+  level: string;
+  focus: string;
+  setup: string;
+  task: string;
+  purpose: string;
+  challenge: string;
+  /** Skiss: från Kunskapsarenan eller en egen bild under /banor/ */
+  image: string;
+  /** Länk till källan */
+  source: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
+  /** 'video' (standard) eller 'bana' */
+  kind?: 'video' | 'bana';
+  /** Tom för banor */
   youtubeId: string;
   categories: Category[];
   description: string;
+  course?: Course;
   needsName?: boolean;
 }
 
@@ -140,22 +159,54 @@ export function parseYoutubeId(input: string): string | null {
   return id && YT_RE.test(id) ? id : null;
 }
 
+// Bilder får bara komma därifrån sidans säkerhetspolicy tillåter dem.
+const IMAGE_RE = /^(https:\/\/cms\.kunskapsarenan\.se\/[A-Za-z0-9._~\/-]+|\/banor\/[a-z0-9-]+\.(svg|png|jpg|webp))$/;
+const SOURCE_RE = /^https:\/\/[^\s"'<>]+$/;
+
+function parseCourse(v: unknown): Course {
+  const c = (v ?? {}) as Record<string, unknown>;
+  const image = str(c.image, 'Bild', 300, false);
+  if (image && !IMAGE_RE.test(image)) throw new ValidationError('Bilden måste vara en länk till cms.kunskapsarenan.se');
+  const source = str(c.source, 'Källa', 300, false);
+  if (source && !SOURCE_RE.test(source)) throw new ValidationError('Källan måste vara en https-länk');
+  return {
+    age: str(c.age, 'Ålder', 40, false),
+    level: str(c.level, 'Nivå', 40, false),
+    focus: str(c.focus, 'Fokus', 100, false),
+    setup: str(c.setup, 'Så sätter du banan', 1000),
+    task: str(c.task, 'Uppgift', 1000, false),
+    purpose: str(c.purpose, 'Syfte', 1000, false),
+    challenge: str(c.challenge, 'Utmana', 1000, false),
+    image,
+    source,
+  };
+}
+
 export function parseExercise(body: unknown, id: string): Exercise {
   if (!body || typeof body !== 'object') throw new ValidationError('Ogiltig data');
   const b = body as Record<string, unknown>;
-  const youtubeId = parseYoutubeId(str(b.youtube ?? b.youtubeId, 'YouTube-länk', 300));
-  if (!youtubeId) throw new ValidationError('Det går inte att läsa ut en YouTube-video ur länken');
+  const isCourse = b.kind === 'bana';
+  let youtubeId = '';
+  if (!isCourse) {
+    youtubeId = parseYoutubeId(str(b.youtube ?? b.youtubeId, 'YouTube-länk', 300)) ?? '';
+    if (!youtubeId) throw new ValidationError('Det går inte att läsa ut en YouTube-video ur länken');
+  }
   const cats = Array.isArray(b.categories) ? [...new Set(b.categories)] : [];
   if (!cats.every((c) => (CATEGORIES as readonly string[]).includes(c as string))) {
     throw new ValidationError('Okänd kategori');
   }
-  return {
+  const ex: Exercise = {
     id,
     name: str(b.name, 'Namn', 80),
     youtubeId,
     categories: CATEGORIES.filter((c) => cats.includes(c)),
     description: str(b.description, 'Beskrivning', 1000, false),
   };
+  if (isCourse) {
+    ex.kind = 'bana';
+    ex.course = parseCourse(b.course);
+  }
+  return ex;
 }
 
 /** Passmall: rubrik, fokus, beskrivning och övningar (samma regler som för pass). */

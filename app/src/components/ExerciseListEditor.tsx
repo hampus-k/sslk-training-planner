@@ -29,7 +29,7 @@ export function ExerciseListEditor({ value, onChange, bank }: Props) {
         return (
           <article key={`${se.exerciseId}-${i}`} className="card edit-ex">
             <div className="edit-ex-row">
-              {ex && <Thumb youtubeId={ex.youtubeId} />}
+              {ex && <Thumb exercise={ex} />}
               <span className="edit-ex-name">{i + 1}. {ex?.name ?? `Okänd övning (${se.exerciseId})`}</span>
               <span className="edit-ex-actions">
                 <button type="button" className="icon-btn" aria-label="Flytta upp" disabled={i === 0} onClick={() => move(i, -1)}><IconUp /></button>
