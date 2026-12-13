@@ -33,6 +33,7 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
       <div className="toolbar">
         <h1 className="page-title">Pass</h1>
         <span className="toolbar-actions">
+          {isAdmin && <Link className="btn btn-ghost" to="/tranare/mallar">Mallar</Link>}
           {isAdmin && <Link className="btn btn-ghost" to="/tranare/anvandare">Användare</Link>}
           {myGroups.length > 0 && <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>}
         </span>

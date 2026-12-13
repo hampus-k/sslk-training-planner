@@ -14,7 +14,7 @@ import {
   type User,
 } from './auth.js';
 import { HttpError, Router } from './http.js';
-import { GROUPS, isValidId, parseGroups, parseExercise, parseSession, slugify, type Session } from './model.js';
+import { GROUPS, isValidId, parseGroups, parseExercise, parseSession, parseTemplate, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
 const publicUser = (u: User) => ({ username: u.username, role: u.role, groups: u.groups ?? [], createdAt: u.createdAt });
@@ -194,6 +194,24 @@ export function createRouter(): Router {
   r.add('GET', '/api/templates', ({ requireUser, store }) => {
     requireUser();
     return { body: store.templates.list().sort((a, b) => a.title.localeCompare(b.title, 'sv')) };
+  });
+
+  // Mallar skapas och tas bort av admin.
+  r.add('POST', '/api/templates', async (ctx) => {
+    ctx.requireAdmin();
+    const draft = parseTemplate(await ctx.body(), 'tmp');
+    const base = slugify(draft.title) || 'mall';
+    let id = base;
+    for (let n = 2; ctx.store.templates.get(id); n++) id = `${base}-${n}`;
+    const t = { ...draft, id };
+    ctx.store.templates.put(t);
+    return { status: 201, body: t };
+  });
+
+  r.add('DELETE', '/api/templates/{id}', (ctx) => {
+    ctx.requireAdmin();
+    if (!isValidId(ctx.params.id) || !ctx.store.templates.remove(ctx.params.id)) throw notFound('Mallen');
+    return { status: 204 };
   });
 
   return r;

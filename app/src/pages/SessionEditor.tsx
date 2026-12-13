@@ -34,6 +34,8 @@ export function SessionEditor() {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!auth.isCoach) return;
@@ -128,7 +130,7 @@ export function SessionEditor() {
             <label>Utgå från mall
               <select defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
                 <option value="">Ingen mall</option>
-                {templates.map((t) => <option key={t.id} value={t.id}>{t.title} ({t.focus})</option>)}
+                {templates.map((t) => <option key={t.id} value={t.id}>{t.title}{t.focus && ` (${t.focus})`}</option>)}
               </select>
             </label>
           )}
@@ -176,9 +178,15 @@ export function SessionEditor() {
           <button type="button" className="add-btn" onClick={() => setPicking(true)}><IconPlus /> Lägg till från övningsbanken</button>
 
           {error && <p className="alert">{error}</p>}
+          {notice && <p className="notice">{notice}</p>}
           <div className="form-actions">
             {!isNew && <button type="button" className="btn btn-danger-ghost" onClick={remove}>Ta bort</button>}
             <span className="spacer" />
+            {auth.isAdmin && (
+              <button type="button" className="btn btn-ghost" disabled={form.exercises.length === 0} onClick={() => setSavingTemplate(true)}>
+                Spara som mall
+              </button>
+            )}
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save(false)}>Spara utkast</button>
             <button type="submit" className="btn btn-primary" disabled={busy || form.groups.length === 0 || !form.groups.every(mine)}>
               {busy ? 'Sparar…' : form.published ? 'Spara' : 'Publicera'}
@@ -187,6 +195,18 @@ export function SessionEditor() {
         </section>
         </fieldset>
       </form>
+
+      {savingTemplate && (
+        <SaveTemplateDialog
+          form={form}
+          onClose={() => setSavingTemplate(false)}
+          onSaved={(t) => {
+            setSavingTemplate(false);
+            setNotice(`Mallen "${t.title}" är sparad och finns nu i listan när man skapar pass.`);
+            setTemplates((list) => [...list, t].sort((a, b) => a.title.localeCompare(b.title, 'sv')));
+          }}
+        />
+      )}
 
       {picking && (
         <ExercisePicker
@@ -200,5 +220,44 @@ export function SessionEditor() {
         />
       )}
     </main>
+  );
+}
+
+/** Admin: spara passets rubrik, beskrivning och övningar (med texter) som en ny mall. */
+function SaveTemplateDialog({ form, onClose, onSaved }: { form: SessionInput; onClose: () => void; onSaved: (t: Template) => void }) {
+  const [title, setTitle] = useState(form.title);
+  const [focus, setFocus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const t = await api.createTemplate({ title, focus, description: form.description, exercises: form.exercises });
+      onSaved(t);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="dialog-backdrop" role="dialog" aria-modal="true" aria-label="Spara som mall" onClick={onClose}>
+      <form className="card form dialog-small" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+        <h2>Spara som mall</h2>
+        <p className="muted small">Mallen får passets beskrivning och {form.exercises.length} övningar med sina texter. Datum, tid och grupper sparas inte.</p>
+        <label>Namn på mallen<input required autoFocus maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label>Fokus (valfritt)<input maxLength={60} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="T.ex. Fram–bak" /></label>
+        {error && <p className="alert">{error}</p>}
+        <div className="form-actions">
+          <span className="spacer" />
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Avbryt</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Sparar…' : 'Spara mall'}</button>
+        </div>
+      </form>
+    </div>
   );
 }

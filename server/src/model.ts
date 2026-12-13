@@ -80,14 +80,7 @@ export function parseSession(body: unknown, id: string): Session {
   const groups = parseGroups(b.groups);
   if (groups.length === 0) throw new ValidationError('Välj minst en grupp');
 
-  const exercisesIn = b.exercises ?? [];
-  if (!Array.isArray(exercisesIn) || exercisesIn.length > 30) throw new ValidationError('Högst 30 övningar per pass');
-  const exercises = exercisesIn.map((e, i) => {
-    const o = (e ?? {}) as Record<string, unknown>;
-    const exerciseId = str(o.exerciseId, `Övning ${i + 1}`, 80);
-    if (!ID_RE.test(exerciseId)) throw new ValidationError(`Övning ${i + 1} har ogiltigt id`);
-    return { exerciseId, text: str(o.text, `Text till övning ${i + 1}`, 500, false) };
-  });
+  const exercises = parseSessionExercises(b.exercises);
 
   return {
     id,
@@ -101,6 +94,17 @@ export function parseSession(body: unknown, id: string): Session {
     exercises,
     published: b.published === true,
   };
+}
+
+function parseSessionExercises(v: unknown): SessionExercise[] {
+  const list = v ?? [];
+  if (!Array.isArray(list) || list.length > 30) throw new ValidationError('Högst 30 övningar per pass');
+  return list.map((e, i) => {
+    const o = (e ?? {}) as Record<string, unknown>;
+    const exerciseId = str(o.exerciseId, `Övning ${i + 1}`, 80);
+    if (!ID_RE.test(exerciseId)) throw new ValidationError(`Övning ${i + 1} har ogiltigt id`);
+    return { exerciseId, text: str(o.text, `Text till övning ${i + 1}`, 500, false) };
+  });
 }
 
 /** Grupplista: okända grupper avvisas, dubbletter tas bort, ordningen blir U10, U12, U14, U16. */
@@ -151,6 +155,19 @@ export function parseExercise(body: unknown, id: string): Exercise {
     youtubeId,
     categories: CATEGORIES.filter((c) => cats.includes(c)),
     description: str(b.description, 'Beskrivning', 1000, false),
+  };
+}
+
+/** Passmall: rubrik, fokus, beskrivning och övningar (samma regler som för pass). */
+export function parseTemplate(body: unknown, id: string): Template {
+  if (!body || typeof body !== 'object') throw new ValidationError('Ogiltig data');
+  const b = body as Record<string, unknown>;
+  return {
+    id,
+    title: str(b.title, 'Namn på mallen', 100),
+    focus: str(b.focus, 'Fokus', 60, false),
+    description: str(b.description, 'Beskrivning', 2000, false),
+    exercises: parseSessionExercises(b.exercises),
   };
 }
 

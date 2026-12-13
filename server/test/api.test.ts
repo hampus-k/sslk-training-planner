@@ -96,6 +96,21 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   const ex = await call('POST', '/api/exercises', { name: 'Ny övning', youtube: 'https://youtu.be/fyrENHXtIcA', categories: ['upp-ned'] }, anna);
   assert.equal(ex.body.id, 'ny-ovning');
 
+  // Mallar: alla tränare läser, bara admin skapar och tar bort
+  const tpl = { title: 'Rotation Ö', focus: 'Rotation', description: 'Kort', exercises: [{ exerciseId: 'swiss-drill', text: 'x' }] };
+  assert.equal((await call('POST', '/api/templates', tpl, anna)).status, 403);
+  assert.equal((await call('POST', '/api/templates', { ...tpl, title: '' }, admin)).status, 400);
+  const t1 = await call('POST', '/api/templates', tpl, admin);
+  assert.equal(t1.status, 201);
+  assert.equal(t1.body.id, 'rotation-o');
+  assert.equal((await call('POST', '/api/templates', tpl, admin)).body.id, 'rotation-o-2');
+  assert.equal((await call('GET', '/api/templates', undefined, anna)).body.length, 3);
+  assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, anna)).status, 403);
+  assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, admin)).status, 204);
+  assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, admin)).status, 404);
+  for (const t of (await call('GET', '/api/templates', undefined, admin)).body) await call('DELETE', `/api/templates/${t.id}`, undefined, admin);
+  assert.deepEqual(store.seedIfEmpty({ exercises: [], templates: [tpl as never] }), { exercises: 0, templates: 0 }, 'borttagna mallar kommer inte tillbaka');
+
   assert.equal((await call('DELETE', '/api/users/admin', undefined, admin)).status, 400);
   assert.equal((await call('PUT', '/api/users/admin', { role: 'tranare' }, admin)).status, 400);
   assert.equal((await call('PUT', '/api/users/anna', { password: 'nyttlosen' }, admin)).status, 200);

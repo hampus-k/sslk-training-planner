@@ -82,13 +82,15 @@ export class Store {
     this.users = new Collection<User>(this.db, 'user', (u) => u.username);
   }
 
-  /** Fyller övningsbanken och mallarna första gången (rör aldrig befintliga poster). */
+  /**
+   * Fyller övningsbanken och mallarna i en ny databas. Görs bara när båda är tomma,
+   * så att mallar som admin tagit bort inte kommer tillbaka vid omstart.
+   */
   seedIfEmpty(seed: { exercises: Exercise[]; templates: Template[] }): { exercises: number; templates: number } {
-    let ex = 0;
-    let tpl = 0;
-    if (this.exercises.count() === 0) for (const e of seed.exercises) (this.exercises.put(e), ex++);
-    if (this.templates.count() === 0) for (const t of seed.templates) (this.templates.put(t), tpl++);
-    return { exercises: ex, templates: tpl };
+    if (this.exercises.count() > 0 || this.templates.count() > 0) return { exercises: 0, templates: 0 };
+    for (const e of seed.exercises) this.exercises.put(e);
+    for (const t of seed.templates) this.templates.put(t);
+    return { exercises: seed.exercises.length, templates: seed.templates.length };
   }
 
   close(): void {

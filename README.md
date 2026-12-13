@@ -5,7 +5,7 @@ Träningsplanering för Sundsvalls slalomklubb, U10–U16.
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
   Gruppadresser som `/u10`, `/u12`, `/u14` och `/u16` visar bara den gruppens pass (utan gruppväljare) – bra att dela med åkarna.
 - **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, kort beskrivning och övningar ur övningsbanken, med en egen text per övning. Pass kan sparas som utkast eller publiceras.
-- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare en eller flera grupper (sidan *Användare*).
+- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare en eller flera grupper (sidan *Användare*), samt skapa och ta bort passmallar (sidan *Mallar*; nya mallar skapas med *Spara som mall* i passredigeraren).
 
 Grupper: **U10, U12, U14, U16**. En tränare kan bara skapa, ändra och ta bort pass där *alla* passets
 grupper är tränarens egna. Passlistan visar tränarens grupper som standard (knappen *Visa alla grupper*
@@ -132,4 +132,5 @@ Ge dem namn under *Övningar → Namnge övningen*.
 | GET | `/api/exercises` | alla |
 | POST, PUT, DELETE | `/api/exercises[/{id}]` | tränare, admin |
 | GET | `/api/templates` | tränare, admin |
+| POST, DELETE | `/api/templates[/{id}]` | admin |
 | GET, POST, PUT, DELETE | `/api/users[/{användarnamn}]` | admin |
