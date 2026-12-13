@@ -74,6 +74,10 @@ h1, h2, h3 { margin: 0; }
   background-repeat: no-repeat; background-position: right 10px center;
 }
 .group-select option { color: var(--ink); }
+.group-fixed {
+  flex: 0 0 auto; height: 72px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.4);
+  display: flex; align-items: center; font: 700 22px var(--display);
+}
 .date-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; scroll-snap-type: x proximity; }
 .date-strip::-webkit-scrollbar { display: none; }
 .date-chip {

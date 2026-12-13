@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, type Group, type Session } from '../lib/api';
+import { api, GROUPS, type Group, type Session } from '../lib/api';
+import { groupPath } from '../lib/useGroup';
 import { LoginForm } from '../components/LoginForm';
 import { logout, useAuth } from '../lib/auth';
 import { isUpcoming, longDate } from '../lib/dates';
@@ -63,6 +64,12 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
         </>
       )}
       <p className="muted small footer-note">
+        Länk för åkarna (utan inloggning):{' '}
+        {(isAdmin || myGroups.length === 0 ? GROUPS : myGroups).map((g, i) => (
+          <span key={g}>{i > 0 && ' · '}<Link to={groupPath(g)}>{location.host}{groupPath(g)}</Link></span>
+        ))}
+      </p>
+      <p className="muted small">
         Inloggad som <strong>{user}</strong>{isAdmin && ' (admin)'} ·{' '}
         <button type="button" className="link-btn" onClick={logout}>Logga ut</button>
       </p>

@@ -1,23 +1,35 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { IconCalendar, IconCoach, IconVideo, Logo } from './components/Icons';
 import { CoachPage } from './pages/CoachPage';
 import { ExercisesPage } from './pages/ExercisesPage';
-import { RiderPage } from './pages/RiderPage';
+import { GroupRiderPage, RiderPage } from './pages/RiderPage';
 import { SessionEditor } from './pages/SessionEditor';
 import { UsersPage } from './pages/UsersPage';
+import { groupFromPath, groupPath } from './lib/useGroup';
 
-const NAV = [
-  { to: '/', label: 'Pass', icon: <IconCalendar size={22} />, end: true },
-  { to: '/ovningar', label: 'Övningar', icon: <IconVideo size={22} />, end: false },
-  { to: '/tranare', label: 'Tränare', icon: <IconCoach size={22} />, end: false },
-];
+// Kom man in via en gruppadress (/u14) leder "Pass" tillbaka dit så länge fliken är öppen.
+const LINK_KEY = 'sslk-pass.grouplink';
+
+function usePassLink(): string {
+  const { pathname } = useLocation();
+  const group = groupFromPath(pathname.slice(1));
+  if (group) sessionStorage.setItem(LINK_KEY, groupPath(group));
+  else if (pathname === '/') sessionStorage.removeItem(LINK_KEY);
+  return sessionStorage.getItem(LINK_KEY) ?? '/';
+}
 
 export function App() {
+  const passLink = usePassLink();
+  const NAV = [
+    { to: passLink, label: 'Pass', icon: <IconCalendar size={22} />, end: true },
+    { to: '/ovningar', label: 'Övningar', icon: <IconVideo size={22} />, end: false },
+    { to: '/tranare', label: 'Tränare', icon: <IconCoach size={22} />, end: false },
+  ];
   return (
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <NavLink to="/" className="brand"><Logo /><span>SSLK PASS</span></NavLink>
+          <NavLink to={passLink} className="brand"><Logo /><span>SSLK PASS</span></NavLink>
           <nav className="topnav" aria-label="Huvudmeny">
             {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
           </nav>
@@ -30,6 +42,7 @@ export function App() {
         <Route path="/tranare" element={<CoachPage />} />
         <Route path="/tranare/pass/:id" element={<SessionEditor />} />
         <Route path="/tranare/anvandare" element={<UsersPage />} />
+        <Route path="/:group" element={<GroupRiderPage />} />
         <Route path="*" element={<main className="page"><h1 className="page-title">Sidan finns inte</h1></main>} />
       </Routes>
 

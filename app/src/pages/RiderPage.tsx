@@ -1,15 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { SessionView } from '../components/SessionView';
 import { api, GROUPS, type Exercise, type Group, type Session } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
-import { useGroup } from '../lib/useGroup';
+import { groupFromPath, useGroup } from '../lib/useGroup';
 
 const HISTORY_DAYS = 14;
 
-export function RiderPage() {
-  const [group, setGroup] = useGroup();
+/** /u14 m.fl.: bara den gruppens pass, utan gruppväljare. */
+export function GroupRiderPage() {
+  const { group: slug } = useParams();
+  const group = groupFromPath(slug);
+  const [saved, setSaved] = useGroup();
+  // Kom ihåg gruppen, så att startsidan också visar den (t.ex. från hemskärmen).
+  useEffect(() => {
+    if (group && group !== saved) setSaved(group);
+  }, [group, saved, setSaved]);
+  if (!group) return <main className="page"><h1 className="page-title">Sidan finns inte</h1></main>;
+  return <RiderPage lockedGroup={group} />;
+}
+
+export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
+  const [savedGroup, setGroup] = useGroup();
+  const group = lockedGroup ?? savedGroup;
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [exercises, setExercises] = useState<Map<string, Exercise>>(new Map());
@@ -47,12 +61,16 @@ export function RiderPage() {
     <>
       <div className="subheader">
         <div className="subheader-inner">
-          <label className="group-select">
-            <span className="sr-only">Grupp</span>
-            <select value={group} onChange={(e) => { setGroup(e.target.value as Group); setParams({}, { replace: true }); }}>
-              {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-          </label>
+          {lockedGroup ? (
+            <span className="group-select group-fixed" aria-label="Grupp">{lockedGroup}</span>
+          ) : (
+            <label className="group-select">
+              <span className="sr-only">Grupp</span>
+              <select value={group} onChange={(e) => { setGroup(e.target.value as Group); setParams({}, { replace: true }); }}>
+                {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </label>
+          )}
           {sessions && sessions.length > 0 && (
             <DateStrip sessions={sessions} selectedId={selected?.id} nextId={next?.id} onSelect={select} />
           )}
