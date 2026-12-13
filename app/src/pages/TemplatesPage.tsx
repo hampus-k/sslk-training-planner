@@ -4,7 +4,7 @@ import { LoginForm } from '../components/LoginForm';
 import { api, type Exercise, type Template } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
-/** Admin: se och ta bort passmallar. Nya mallar skapas från passredigeraren ("Spara som mall"). */
+/** Admin: lista, skapa, ändra och ta bort passmallar. */
 export function TemplatesPage() {
   const auth = useAuth();
   const [list, setList] = useState<Template[] | null>(null);
@@ -45,14 +45,10 @@ export function TemplatesPage() {
         <h1 className="page-title">Mallar</h1>
       </div>
 
-      <div className="card form">
-        <h2>Ny mall</h2>
-        <p className="muted">
-          Bygg ett pass med beskrivning, övningar och texter och tryck <strong>Spara som mall</strong> längst ner.
-          Passet behöver inte sparas.
-        </p>
-        <Link className="btn btn-primary" to="/tranare/pass/ny">Skapa mall från nytt pass</Link>
+      <div className="toolbar-actions" style={{ margin: '0 0 12px' }}>
+        <Link className="btn btn-primary" to="/tranare/mallar/ny">Ny mall</Link>
       </div>
+      <p className="muted small">Du kan också göra en mall av ett pass med <strong>Spara som mall</strong> i passredigeraren.</p>
 
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="alert">{error}</p>}
@@ -66,10 +62,12 @@ export function TemplatesPage() {
               <span className="tpl-title">{t.title}</span>
               <span className="user-actions">
                 {t.focus && <span className="chip chip-blue">{t.focus}</span>}
+                <Link className="btn btn-ghost btn-small" to={`/tranare/mallar/${t.id}`}>Ändra</Link>
                 <button className="btn btn-danger-ghost btn-small" onClick={() => remove(t)}>Ta bort</button>
               </span>
             </div>
-            {t.description && <p className="muted small" style={{ margin: 0 }}>{t.description}</p>}
+            {t.description && <p className="muted small tpl-desc">{t.description}</p>}
+            {t.exercises.length === 0 && <p className="muted small" style={{ margin: 0 }}>Inga övningar</p>}
             <ol className="tpl-ex">
               {t.exercises.map((e, i) => <li key={`${e.exerciseId}-${i}`}>{names.get(e.exerciseId) ?? e.exerciseId}</li>)}
             </ol>

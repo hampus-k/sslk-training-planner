@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ExercisePicker } from '../components/ExercisePicker';
-import { IconClose, IconDown, IconPlus, IconUp } from '../components/Icons';
-import { Thumb } from '../components/VideoEmbed';
+import { ExerciseListEditor } from '../components/ExerciseListEditor';
 import { api, GROUPS, type Exercise, type Group, type SessionInput, type Template } from '../lib/api';
 import { LoginForm } from '../components/LoginForm';
 import { useAuth } from '../lib/auth';
@@ -31,7 +29,6 @@ export function SessionEditor() {
   const [originalGroups, setOriginalGroups] = useState<Group[]>([]);
   const [bank, setBank] = useState<Exercise[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
@@ -57,8 +54,6 @@ export function SessionEditor() {
     if (isNew && firstGroup) setForm((f) => (f && f.groups.length === 0 ? { ...f, groups: [firstGroup] } : f));
   }, [isNew, firstGroup]);
 
-  const byId = useMemo(() => new Map(bank.map((e) => [e.id, e])), [bank]);
-
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.isCoach) return <LoginForm />;
   if (!form) return <main className="page">{error ? <p className="alert">{error}</p> : <p className="muted">Hämtar pass…</p>}</main>;
@@ -73,11 +68,6 @@ export function SessionEditor() {
   const toggleGroup = (g: Group) =>
     set('groups', form.groups.includes(g) ? form.groups.filter((x) => x !== g) : GROUPS.filter((x) => x === g || form.groups.includes(x)));
 
-  const move = (i: number, d: -1 | 1) => {
-    const list = [...form.exercises];
-    [list[i], list[i + d]] = [list[i + d], list[i]];
-    set('exercises', list);
-  };
 
   const applyTemplate = (tid: string) => {
     const t = templates.find((x) => x.id === tid);
@@ -154,28 +144,7 @@ export function SessionEditor() {
         </section>
 
         <section className="editor-exercises">
-          <h2 className="section-title">ÖVNINGAR · {form.exercises.length}</h2>
-          {form.exercises.map((se, i) => {
-            const ex = byId.get(se.exerciseId);
-            return (
-              <article key={`${se.exerciseId}-${i}`} className="card edit-ex">
-                <div className="edit-ex-row">
-                  {ex && <Thumb youtubeId={ex.youtubeId} />}
-                  <span className="edit-ex-name">{i + 1}. {ex?.name ?? `Okänd övning (${se.exerciseId})`}</span>
-                  <span className="edit-ex-actions">
-                    <button type="button" className="icon-btn" aria-label="Flytta upp" disabled={i === 0} onClick={() => move(i, -1)}><IconUp /></button>
-                    <button type="button" className="icon-btn" aria-label="Flytta ned" disabled={i === form.exercises.length - 1} onClick={() => move(i, 1)}><IconDown /></button>
-                    <button type="button" className="icon-btn" aria-label="Ta bort övning" onClick={() => set('exercises', form.exercises.filter((_, j) => j !== i))}><IconClose /></button>
-                  </span>
-                </div>
-                <label className="small-label">Text till åkarna
-                  <textarea rows={2} maxLength={500} value={se.text} placeholder="Syfte, antal åk, vad ska man känna…"
-                    onChange={(e) => set('exercises', form.exercises.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
-                </label>
-              </article>
-            );
-          })}
-          <button type="button" className="add-btn" onClick={() => setPicking(true)}><IconPlus /> Lägg till från övningsbanken</button>
+          <ExerciseListEditor value={form.exercises} onChange={(list) => set('exercises', list)} bank={bank} />
 
           {error && <p className="alert">{error}</p>}
           {notice && <p className="notice">{notice}</p>}
@@ -208,17 +177,6 @@ export function SessionEditor() {
         />
       )}
 
-      {picking && (
-        <ExercisePicker
-          exercises={bank}
-          alreadySelected={form.exercises.map((e) => e.exerciseId)}
-          onCancel={() => setPicking(false)}
-          onDone={(ids) => {
-            setPicking(false);
-            set('exercises', [...form.exercises, ...ids.map((exerciseId) => ({ exerciseId, text: '' }))]);
-          }}
-        />
-      )}
     </main>
   );
 }

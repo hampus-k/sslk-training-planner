@@ -105,6 +105,12 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal(t1.body.id, 'rotation-o');
   assert.equal((await call('POST', '/api/templates', tpl, admin)).body.id, 'rotation-o-2');
   assert.equal((await call('GET', '/api/templates', undefined, anna)).body.length, 3);
+  assert.equal((await call('PUT', '/api/templates/rotation-o', { ...tpl, focus: 'Ny' }, anna)).status, 403);
+  const changed = await call('PUT', '/api/templates/rotation-o', { ...tpl, title: 'Nytt namn', exercises: [] }, admin);
+  assert.equal(changed.body.id, 'rotation-o', 'id ändras inte när namnet ändras');
+  assert.equal(changed.body.title, 'Nytt namn');
+  assert.deepEqual(changed.body.exercises, []);
+  assert.equal((await call('PUT', '/api/templates/finns-inte', tpl, admin)).status, 404);
   assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, anna)).status, 403);
   assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, admin)).status, 204);
   assert.equal((await call('DELETE', '/api/templates/rotation-o', undefined, admin)).status, 404);

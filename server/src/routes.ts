@@ -196,7 +196,7 @@ export function createRouter(): Router {
     return { body: store.templates.list().sort((a, b) => a.title.localeCompare(b.title, 'sv')) };
   });
 
-  // Mallar skapas och tas bort av admin.
+  // Mallar skapas, ändras och tas bort av admin.
   r.add('POST', '/api/templates', async (ctx) => {
     ctx.requireAdmin();
     const draft = parseTemplate(await ctx.body(), 'tmp');
@@ -206,6 +206,15 @@ export function createRouter(): Router {
     const t = { ...draft, id };
     ctx.store.templates.put(t);
     return { status: 201, body: t };
+  });
+
+  r.add('PUT', '/api/templates/{id}', async (ctx) => {
+    ctx.requireAdmin();
+    const id = ctx.params.id;
+    if (!isValidId(id) || !ctx.store.templates.get(id)) throw notFound('Mallen');
+    const t = parseTemplate(await ctx.body(), id);
+    ctx.store.templates.put(t);
+    return { body: t };
   });
 
   r.add('DELETE', '/api/templates/{id}', (ctx) => {

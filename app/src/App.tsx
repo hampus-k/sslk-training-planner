@@ -4,6 +4,7 @@ import { CoachPage } from './pages/CoachPage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { GroupRiderPage, RiderPage } from './pages/RiderPage';
 import { SessionEditor } from './pages/SessionEditor';
+import { TemplateEditor } from './pages/TemplateEditor';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { UsersPage } from './pages/UsersPage';
 import { groupFromPath, groupPath } from './lib/useGroup';
@@ -44,6 +45,7 @@ export function App() {
         <Route path="/tranare/pass/:id" element={<SessionEditor />} />
         <Route path="/tranare/anvandare" element={<UsersPage />} />
         <Route path="/tranare/mallar" element={<TemplatesPage />} />
+        <Route path="/tranare/mallar/:id" element={<TemplateEditor />} />
         <Route path="/:group" element={<GroupRiderPage />} />
         <Route path="*" element={<main className="page"><h1 className="page-title">Sidan finns inte</h1></main>} />
       </Routes>

@@ -86,6 +86,7 @@ export const api = {
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
   templates: () => request<Template[]>('GET', '/api/templates'),
   createTemplate: (t: Omit<Template, 'id'>) => request<Template>('POST', '/api/templates', t),
+  updateTemplate: (id: string, t: Omit<Template, 'id'>) => request<Template>('PUT', `/api/templates/${encodeURIComponent(id)}`, t),
   deleteTemplate: (id: string) => request<void>('DELETE', `/api/templates/${encodeURIComponent(id)}`),
   users: () => request<UserInfo[]>('GET', '/api/users'),
   createUser: (u: { username: string; password: string; role: Role; groups: Group[] }) => request<UserInfo>('POST', '/api/users', u),

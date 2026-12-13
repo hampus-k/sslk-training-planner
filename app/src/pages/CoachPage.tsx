@@ -39,7 +39,7 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
         </span>
       </div>
       {!isAdmin && (
-        <div className="filter-row">
+        <div className="coach-filter">
           {myGroups.length === 0 ? (
             <p className="alert">Du har inga grupper ännu. Be admin lägga till dig i en grupp för att kunna planera pass.</p>
           ) : (
