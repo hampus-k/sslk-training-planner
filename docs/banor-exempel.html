@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metodiska banor – exempel</title>
+<style>
+:root{--navy:#12355B;--red:#C8102E;--blue:#1f5fbf;--muted:#5b6b7d;--line:#dde3ea;--bg:#f1f4f8}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:#14202e}
+header{background:var(--navy);color:#fff;padding:14px 20px;font:700 22px "Barlow Condensed",system-ui;letter-spacing:.5px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:800px){main{grid-template-columns:repeat(3,1fr)}}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+.sketch{background:linear-gradient(#eef4fb,#f8fbff);border-bottom:1px solid var(--line)}
+.body{padding:14px 16px 16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{font-size:12px;font-weight:600;border-radius:6px;padding:4px 8px;background:#e5eef9;color:var(--navy)}
+.chip.red{background:#fdecef;color:#8a0b20}
+h2{font:700 24px "Barlow Condensed",system-ui;margin:2px 0 8px}
+dl{margin:0;display:grid;gap:8px}dt{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}dd{margin:0;font-size:15px;line-height:1.4}
+.src{font-size:12px;color:var(--muted);margin-top:12px}
+.legend{grid-column:1/-1;font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.legend svg{vertical-align:middle}
+</style></head><body>
+<header>SSLK PASS · Övningsbanken · Metodiska banor (exempel)</header>
+<main id="m"></main>
+<script>
+// Liten ritmotor: koordinater i meter, y nedåt = utför backen.
+const S = 9; // px per meter
+function sketch(w, h, draw) {
+  const W = w * S, H = h * S + 30;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui" font-size="11">`;
+  // fallinje
+  s += `<g fill="#9fb3c8"><path d="M${W-14} 14 v${H-50}" stroke="#9fb3c8" stroke-width="2"/><path d="M${W-20} ${H-40} l6 10 l6 -10z"/><text x="${W-18}" y="${H-12}" text-anchor="end" font-size="10">fallinje</text></g>`;
+  s += `<text x="10" y="18" fill="#5b6b7d" font-weight="600">START</text>`;
+  const api = {
+    pole: (x, y, c = 'red') => s += `<g><line x1="${x*S}" y1="${y*S+20}" x2="${x*S}" y2="${y*S+6}" stroke="#333" stroke-width="2"/><circle cx="${x*S}" cy="${y*S+20}" r="5.5" fill="${c==='red'?'#C8102E':'#1f5fbf'}" stroke="#fff" stroke-width="1.5"/></g>`,
+    gs: (x, y, c = 'red', side = 1) => s += `<g><rect x="${side>0?x*S:x*S-26}" y="${y*S+6}" width="26" height="12" fill="${c==='red'?'#C8102E':'#1f5fbf'}" opacity=".85"/><circle cx="${x*S}" cy="${y*S+20}" r="4" fill="#333"/><circle cx="${(x+side*3)*S}" cy="${y*S+20}" r="4" fill="#333"/></g>`,
+    short: (x, y) => s += `<rect x="${x*S-5}" y="${y*S+15}" width="10" height="10" rx="2" fill="#f2a900" stroke="#8a6d00"/>`,
+    brush: (x, y) => s += `<g transform="translate(${x*S},${y*S+20})" stroke="#2e8b57" stroke-width="2" stroke-linecap="round"><path d="M0 0 l-6 -8 M0 0 l0 -10 M0 0 l6 -8"/></g>`,
+    mark: (x, y) => s += `<circle cx="${x*S}" cy="${y*S+20}" r="6" fill="none" stroke="#7a3fd1" stroke-width="2" stroke-dasharray="3 2"/>`,
+    line: (pts) => s += `<path d="${pts}" fill="none" stroke="#12355B" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/>`,
+    dim: (x1, y1, x2, y2, t) => { const mx=(x1+x2)/2*S, my=(y1+y2)/2*S+20; s += `<g stroke="#5b6b7d" fill="#5b6b7d"><line x1="${x1*S}" y1="${y1*S+20}" x2="${x2*S}" y2="${y2*S+20}" stroke-width="1"/><text x="${mx+6}" y="${my+4}" stroke="none" font-weight="600">${t}</text></g>`; },
+    note: (x, y, t) => s += `<text x="${x*S}" y="${y*S+20}" fill="#5b6b7d">${t}</text>`,
+    P: (x, y) => `${x*S} ${y*S+20}`,
+  };
+  draw(api);
+  return s + '</svg>';
+}
+
+const banor = [
+  { namn: 'Trekäppsbana', alder: '9–16 år', niva: 'Fortsättning', fokus: ['Balans', 'Sidorörelser', 'Rotation'],
+    svg: sketch(30, 44, (d) => {
+      [4, 9, 14].forEach((y) => d.short(10, y));
+      [27, 32, 37].forEach((y) => d.short(18, y));
+      d.dim(6, 4, 6, 9, '5 m');
+      d.dim(10, 16, 18, 25, '≈ 9 m');
+      d.line(`M${d.P(10,1)} Q${d.P(13,4)} ${d.P(10,6.5)} Q${d.P(7,9)} ${d.P(10,11.5)} Q${d.P(13,14)} ${d.P(10,16)} C${d.P(4,21)} ${d.P(26,21)} ${d.P(18,24.5)} Q${d.P(15,27)} ${d.P(18,29.5)} Q${d.P(21,32)} ${d.P(18,34.5)} Q${d.P(15,37)} ${d.P(18,40)}`);
+    }),
+    upp: 'Tre kortkäppar i rak linje i fallinjen, ca 5 m emellan. En längre sväng (ca 9 m) binder ihop med tre nya kortkäppar längre ner.',
+    uppgift: 'Åk sväng i sväng runt käpparna. Håll rytmen kort – lång – kort.',
+    syfte: 'Balans och rytmväxling mellan korta och långa svängar.',
+    utmana: 'Brantare backe, hårdare/mjukare underlag, kortare avstånd.' },
+  { namn: 'Ingångsbana', alder: '9–21 år', niva: 'Fortsättning–avancerad', fokus: ['Linjeval', 'Fram–bak', 'Rotation'],
+    svg: sketch(30, 44, (d) => {
+      const g = [[8, 6, 'red', -1], [20, 16, 'blue', 1], [8, 26, 'red', -1], [20, 36, 'blue', 1]];
+      g.forEach(([x, y, c, side]) => d.gs(x, y, c, side));
+      [[11, 3], [17, 13], [11, 23], [17, 33]].forEach(([x, y]) => d.brush(x, y));
+      d.line(`M${d.P(16,0)} Q${d.P(12,3.5)} ${d.P(9,6)} Q${d.P(6,9)} ${d.P(14,13)} Q${d.P(18,13.6)} ${d.P(19,16)} Q${d.P(22,19)} ${d.P(14,23)} Q${d.P(10,23.6)} ${d.P(9,26)} Q${d.P(6,29)} ${d.P(14,33)} Q${d.P(18,33.6)} ${d.P(19,36)}`);
+      d.note(1.5, 2.6, 'borst →');
+    }),
+    upp: 'Sätt banan som du vill ha den och placera en borst i ingången till varje sväng.',
+    uppgift: 'Börja kanta nedanför borsten – inte förrän du passerat den.',
+    syfte: 'Linjeval – att hitta rätt linje in i svängen.',
+    utmana: 'Brantare, terrängvågor, längre bana.' },
+  { namn: 'Stavmarkering', alder: '12–16 år', niva: 'Fortsättning', fokus: ['Rotation', 'Sidorörelser', 'Böj–sträck'],
+    svg: sketch(30, 44, (d) => {
+      const ys = [3, 9, 15, 21, 27, 33, 39];
+      ys.forEach((y, i) => { const x = i % 2 ? 19 : 11; d.pole(x, y, i % 2 ? 'blue' : 'red'); d.mark(i % 2 ? x - 2 : x + 2, y + 2.2); });
+      let p = `M${d.P(15,0)}`; ys.forEach((y, i) => { const x = i % 2 ? 19 : 11; p += ` Q${d.P(x + (i % 2 ? 1.5 : -1.5), y)} ${d.P(15, y + 3)}`; });
+      d.line(p);
+      d.dim(5, 3, 5, 9, '≈ 6 m');
+      d.note(20.5, 11.5, 'stavisättning');
+    }),
+    upp: 'Sväng-i-sväng-slalom med slalom- eller kortkäppar. Markera med borst eller färg där staven ska sättas. Låt gärna en åkare åka först innan du markerar.',
+    uppgift: 'Åk banan och sätt staven på markeringen i varje sväng.',
+    syfte: 'Förstå var staven ska sättas för att häva svängkraften och få rytm.',
+    utmana: 'Börja medelbrant, öka lutningen. Ju brantare, desto viktigare stavisättning.' },
+];
+
+document.getElementById('m').innerHTML = `
+<div class="legend">
+  <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="#C8102E"/></svg> slalomkäpp</span>
+  <span><svg width="26" height="14"><rect x="0" y="1" width="26" height="12" fill="#1f5fbf" opacity=".85"/></svg> storslalomport</span>
+  <span><svg width="14" height="14"><rect x="2" y="2" width="10" height="10" rx="2" fill="#f2a900" stroke="#8a6d00"/></svg> kortkäpp</span>
+  <span><svg width="14" height="14"><path d="M7 13 l-6 -8 M7 13 l0 -10 M7 13 l6 -8" stroke="#2e8b57" stroke-width="2"/></svg> borst</span>
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="#7a3fd1" stroke-width="2" stroke-dasharray="3 2"/></svg> stavmarkering</span>
+  <span><svg width="26" height="8"><path d="M0 4h26" stroke="#12355B" stroke-width="2" stroke-dasharray="5 4"/></svg> åklinje</span>
+</div>` + banor.map((b) => `
+<article class="card">
+  <div class="sketch">${b.svg}</div>
+  <div class="body">
+    <div class="chips"><span class="chip red">METODISK BANA</span><span class="chip">${b.alder}</span><span class="chip">${b.niva}</span></div>
+    <h2>${b.namn}</h2>
+    <div class="chips">${b.fokus.map((f) => `<span class="chip">${f}</span>`).join('')}</div>
+    <dl>
+      <dt>Så sätter du banan</dt><dd>${b.upp}</dd>
+      <dt>Uppgift</dt><dd>${b.uppgift}</dd>
+      <dt>Syfte</dt><dd>${b.syfte}</dd>
+      <dt>Utmana</dt><dd>${b.utmana}</dd>
+    </dl>
+    <p class="src">Efter Svenska Skidförbundets Ledarguide, Kunskapsarenan</p>
+  </div>
+</article>`).join('');
+</script></body></html>
