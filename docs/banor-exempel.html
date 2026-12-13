@@ -8,7 +8,9 @@ header{background:var(--navy);color:#fff;padding:14px 20px;font:700 22px "Barlow
 main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:800px){main{grid-template-columns:repeat(3,1fr)}}
 .card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
-.sketch{background:linear-gradient(#eef4fb,#f8fbff);border-bottom:1px solid var(--line)}
+.sketch{background:#fff;border-bottom:1px solid var(--line);padding:8px 0}
+.sketch{display:block;position:relative}.sketch img{display:block;width:100%;height:420px;object-fit:contain;background:#fff}
+.credit{position:absolute;right:8px;bottom:6px;font-size:11px;color:#5b6b7d;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
 .body{padding:14px 16px 16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chip{font-size:12px;font-weight:600;border-radius:6px;padding:4px 8px;background:#e5eef9;color:var(--navy)}
@@ -22,59 +24,37 @@ dl{margin:0;display:grid;gap:8px}dt{font-size:12px;font-weight:700;color:var(--m
 <header>SSLK PASS · Övningsbanken · Metodiska banor (exempel)</header>
 <main id="m"></main>
 <script>
-// Liten ritmotor: koordinater i meter, y nedåt = utför backen.
+// Ritmotor i samma enkla stil som Ledarguidens skisser: koordinater i meter, y nedåt = utför.
 const S = 9; // px per meter
+const RED = '#c0272d', BLUE = '#2f6fd0';
 function sketch(w, h, draw) {
-  const W = w * S, H = h * S + 30;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui" font-size="11">`;
-  // fallinje
-  s += `<g fill="#9fb3c8"><path d="M${W-14} 14 v${H-50}" stroke="#9fb3c8" stroke-width="2"/><path d="M${W-20} ${H-40} l6 10 l6 -10z"/><text x="${W-18}" y="${H-12}" text-anchor="end" font-size="10">fallinje</text></g>`;
-  s += `<text x="10" y="18" fill="#5b6b7d" font-weight="600">START</text>`;
-  const col = (c) => (c === 'red' ? '#C8102E' : '#1f5fbf');
-  // Symbolerna ritas från sidan: foten (snön) ligger på koordinaten, käppen pekar uppåt.
-  const pole = (x, y, c, h = 16) => {
-    const X = x * S, Y = y * S + 20;
-    return `<ellipse cx="${X}" cy="${Y}" rx="5" ry="2" fill="#c9d6e3"/>` +
-      `<line x1="${X}" y1="${Y}" x2="${X}" y2="${Y - h}" stroke="${col(c)}" stroke-width="4" stroke-linecap="round"/>` +
-      `<line x1="${X}" y1="${Y - h + 4}" x2="${X}" y2="${Y - h + 9}" stroke="#fff" stroke-width="4"/>`;
-  };
+  const W = w * S, H = h * S;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">`;
+  const P = (x, y) => `${(x * S).toFixed(1)} ${(y * S).toFixed(1)}`;
   const api = {
-    // Slalomkäpp (svängkäpp)
-    pole: (x, y, c = 'red') => (s += pole(x, y, c)),
-    // Storslalomflagga: två käppar med duk emellan. side = åt vilket håll ytterkäppen står.
-    gs: (x, y, c = 'red', side = 1, outer = true) => {
-      const flag = (fx) => {
-        const X = fx * S, Y = y * S + 20, w = 14, h = 24;
-        return `<ellipse cx="${X}" cy="${Y}" rx="${w / 2 + 4}" ry="2.5" fill="#c9d6e3"/>` +
-          `<line x1="${X - w / 2}" y1="${Y}" x2="${X - w / 2}" y2="${Y - h}" stroke="#333" stroke-width="2"/>` +
-          `<line x1="${X + w / 2}" y1="${Y}" x2="${X + w / 2}" y2="${Y - h}" stroke="#333" stroke-width="2"/>` +
-          `<rect x="${X - w / 2}" y="${Y - h + 1}" width="${w}" height="13" fill="${col(c)}"/>`;
-      };
-      s += flag(x);
-      if (outer) s += `<g opacity=".3">${flag(x + side * 6)}</g>`;
+    P,
+    // Käpp: tunt lodrätt streck, centrerat på (x, y)
+    pole: (x, y, c = 'red', len = 3.2) =>
+      (s += `<line x1="${x * S}" y1="${(y - len / 2) * S}" x2="${x * S}" y2="${(y + len / 2) * S}" stroke="${c === 'red' ? RED : BLUE}" stroke-width="3" stroke-linecap="round"/>`),
+    // Start: två röda käppar
+    start: (x, y) => { api.pole(x - 1.2, y, 'red', 3.4); api.pole(x + 1.2, y, 'red', 3.4); },
+    // Borst: liten grön tofs på mörk fot
+    brush: (x, y) => {
+      const X = x * S, Y = y * S;
+      s += `<g stroke-linecap="round"><line x1="${X}" y1="${Y}" x2="${X}" y2="${Y - 6}" stroke="#2b2b2b" stroke-width="2"/>` +
+        `<path d="M${X} ${Y - 5} l-2 -12 M${X} ${Y - 5} l0 -14 M${X} ${Y - 5} l2 -12" stroke="#7cc242" stroke-width="2"/></g>`;
     },
-    // Kortkäpp (stubbe)
-    short: (x, y, c = 'red') => {
-      const X = x * S, Y = y * S + 20;
-      s += `<ellipse cx="${X}" cy="${Y}" rx="5" ry="2" fill="#c9d6e3"/><line x1="${X}" y1="${Y}" x2="${X}" y2="${Y - 10}" stroke="${col(c)}" stroke-width="6" stroke-linecap="round"/>`;
+    // Stavmarkering: ljusblå streckad oval
+    mark: (x, y) => (s += `<ellipse cx="${x * S}" cy="${y * S}" rx="12" ry="7" fill="#dfe8f6" stroke="#9db3d9" stroke-width="1.2" stroke-dasharray="3 2"/>`),
+    // Åklinje genom punkter (mjuk kurva)
+    ride: (pts, color = '#5b84d6') => {
+      let d = `M${P(...pts[0])}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        d += ` C${P(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)} ${P(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)} ${P(...p2)}`;
+      }
+      s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-dasharray="6 4"/>`;
     },
-    brush: (x, y) => (s += `<g transform="translate(${x * S},${y * S + 20})" stroke="#2e8b57" stroke-width="2" stroke-linecap="round"><path d="M0 0 l-6 -9 M0 0 l-2 -11 M0 0 l2 -11 M0 0 l6 -9"/></g>`),
-    mark: (x, y) => (s += `<circle cx="${x * S}" cy="${y * S + 20}" r="6" fill="#7a3fd1" opacity=".25" stroke="#7a3fd1" stroke-width="2"/>`),
-    line: (pts) => (s += `<path d="${pts}" fill="none" stroke="#12355B" stroke-width="2.2" stroke-dasharray="6 4" opacity=".75"/>`),
-    dim: (x1, y1, x2, y2, t) => { const mx = (x1 + x2) / 2 * S, my = (y1 + y2) / 2 * S + 20; s += `<g stroke="#5b6b7d" fill="#5b6b7d"><line x1="${x1 * S}" y1="${y1 * S + 20}" x2="${x2 * S}" y2="${y2 * S + 20}" stroke-width="1"/><text x="${mx + 6}" y="${my + 4}" stroke="none" font-weight="600">${t}</text></g>`; },
-    note: (x, y, t) => (s += `<text x="${x * S}" y="${y * S + 20}" fill="#5b6b7d">${t}</text>`),
-    P: (x, y) => `${x * S} ${y * S + 20}`,
-  };
-  // Åklinje genom punkter (Catmull-Rom → Bézier) så att kurvan blir mjuk.
-  api.smooth = (pts) => {
-    let d = `M${api.P(...pts[0])}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-      d += ` C${api.P(...c1)} ${api.P(...c2)} ${api.P(...p2)}`;
-    }
-    api.line(d);
   };
   draw(api);
   return s + '</svg>';
@@ -82,42 +62,19 @@ function sketch(w, h, draw) {
 
 const banor = [
   { namn: 'Trekäppsbana', alder: '9–16 år', niva: 'Fortsättning', fokus: ['Balans', 'Sidorörelser', 'Rotation'],
-    svg: sketch(30, 44, (d) => {
-      [4, 9, 14].forEach((y, i) => d.short(10, y, i % 2 ? 'blue' : 'red'));
-      [27, 32, 37].forEach((y, i) => d.short(18, y, i % 2 ? 'blue' : 'red'));
-      d.dim(5, 4, 5, 9, '5 m');
-      d.dim(12, 16, 20, 24, '≈ 9 m');
-      // Sväng runt varje stubbe: växelvis vänster/höger om käppen
-      d.smooth([[11, 0], [8, 4.3], [12, 9.3], [8, 14.3], [14, 19], [21, 23], [16, 27.3], [20, 32.3], [16, 37.3], [18, 41]]);
-    }),
+    bild: 'https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-9.png',
     upp: 'Tre kortkäppar i rak linje i fallinjen, ca 5 m emellan. En längre sväng (ca 9 m) binder ihop med tre nya kortkäppar längre ner.',
     uppgift: 'Åk sväng i sväng runt käpparna. Håll rytmen kort – lång – kort.',
     syfte: 'Balans och rytmväxling mellan korta och långa svängar.',
     utmana: 'Brantare backe, hårdare/mjukare underlag, kortare avstånd.' },
   { namn: 'Ingångsbana', alder: '9–21 år', niva: 'Fortsättning–avancerad', fokus: ['Linjeval', 'Fram–bak', 'Rotation'],
-    svg: sketch(30, 44, (d) => {
-      // Svängflaggor växelvis; ytterflaggan (svag) står 6 m ut. Åkaren passerar mellan flaggorna, tätt intill svängflaggan.
-      const g = [[11, 7, 'red', -1], [19, 17, 'blue', 1], [11, 27, 'red', -1], [19, 37, 'blue', 1]];
-      g.forEach(([x, y, c, side]) => d.gs(x, y, c, side));
-      [[11.5, 3], [18.5, 13], [11.5, 23], [18.5, 33]].forEach(([x, y]) => d.brush(x, y));
-      d.smooth([[17, -1], [12, 3.2], [9.2, 7.3], [12, 11.5], [18, 13.2], [20.8, 17.3], [18, 21.5], [12, 23.2], [9.2, 27.3], [12, 31.5], [18, 33.2], [20.8, 37.3], [18, 41.5]]);
-      d.note(13.5, 2.5, '← borst');
-    }),
+    bild: 'https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-10.png',
     upp: 'Sätt banan som du vill ha den och placera en borst i ingången till varje sväng.',
     uppgift: 'Börja kanta nedanför borsten – inte förrän du passerat den.',
     syfte: 'Linjeval – att hitta rätt linje in i svängen.',
     utmana: 'Brantare, terrängvågor, längre bana.' },
   { namn: 'Stavmarkering', alder: '12–16 år', niva: 'Fortsättning', fokus: ['Rotation', 'Sidorörelser', 'Böj–sträck'],
-    svg: sketch(30, 44, (d) => {
-      const ys = [3, 9, 15, 21, 27, 33, 39];
-      ys.forEach((y, i) => d.pole(i % 2 ? 19 : 11, y, i % 2 ? 'blue' : 'red'));
-      // Åklinjen går runt käppen på utsidan; staven sätts i svängens början på insidan.
-      const pts = [[16, 0]];
-      ys.forEach((y, i) => pts.push([i % 2 ? 22.5 : 7.5, y + 2]));
-      d.smooth(pts);
-      ys.slice(0, -1).forEach((y, i) => d.mark(i % 2 ? 17.2 : 12.8, y + 4.4));
-      d.dim(4, 3, 4, 9, '≈ 6 m');
-    }),
+    bild: 'https://cms.kunskapsarenan.se/assets/skidor/ledarguide/bilder/metodiska-banor/bild-18.png',
     upp: 'Sväng-i-sväng-slalom med slalom- eller kortkäppar. Markera med borst eller färg där staven ska sättas. Låt gärna en åkare åka först innan du markerar.',
     uppgift: 'Åk banan och sätt staven på markeringen i varje sväng.',
     syfte: 'Förstå var staven ska sättas för att häva svängkraften och få rytm.',
@@ -125,16 +82,9 @@ const banor = [
 ];
 
 document.getElementById('m').innerHTML = `
-<div class="legend">
-  <span><svg width="12" height="26"><line x1="6" y1="24" x2="6" y2="2" stroke="#C8102E" stroke-width="4" stroke-linecap="round"/><line x1="6" y1="6" x2="6" y2="11" stroke="#fff" stroke-width="4"/></svg> slalomkäpp</span>
-  <span><svg width="18" height="26"><line x1="2" y1="25" x2="2" y2="1" stroke="#333" stroke-width="2"/><line x1="16" y1="25" x2="16" y2="1" stroke="#333" stroke-width="2"/><rect x="2" y="2" width="14" height="13" fill="#1f5fbf"/></svg> storslalomflagga (svag = ytterflagga)</span>
-  <span><svg width="12" height="16"><line x1="6" y1="14" x2="6" y2="4" stroke="#C8102E" stroke-width="6" stroke-linecap="round"/></svg> kortkäpp</span>
-  <span><svg width="14" height="14"><path d="M7 13 l-6 -9 M7 13 l-2 -11 M7 13 l2 -11 M7 13 l6 -9" stroke="#2e8b57" stroke-width="2"/></svg> borst</span>
-  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#7a3fd1" opacity=".25" stroke="#7a3fd1" stroke-width="2"/></svg> stavisättning</span>
-  <span><svg width="26" height="8"><path d="M0 4h26" stroke="#12355B" stroke-width="2" stroke-dasharray="6 4"/></svg> åklinje</span>
-</div>` + banor.map((b) => `
+` + banor.map((b) => `
 <article class="card">
-  <div class="sketch">${b.svg}</div>
+  <a class="sketch" href="https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor" target="_blank" rel="noopener"><img src="${b.bild}" alt="Skiss: ${b.namn}" loading="lazy"><span class="credit">Bild: Svenska Skidförbundet · Kunskapsarenan</span></a>
   <div class="body">
     <div class="chips"><span class="chip red">METODISK BANA</span><span class="chip">${b.alder}</span><span class="chip">${b.niva}</span></div>
     <h2>${b.namn}</h2>
@@ -145,7 +95,7 @@ document.getElementById('m').innerHTML = `
       <dt>Syfte</dt><dd>${b.syfte}</dd>
       <dt>Utmana</dt><dd>${b.utmana}</dd>
     </dl>
-    <p class="src">Efter Svenska Skidförbundets Ledarguide, Kunskapsarenan</p>
+    <p class="src">Text efter Svenska Skidförbundets Ledarguide. <a href="https://kunskapsarenan.se/skidor/ledarguiden/tekniska-banor">Läs mer på Kunskapsarenan</a></p>
   </div>
 </article>`).join('');
 </script></body></html>
