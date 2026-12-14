@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { SessionView } from '../components/SessionView';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
-import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
 import { groupFromPath, useGroup } from '../lib/useGroup';
 
@@ -37,6 +38,16 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
     if (!riderIds) return setMyVideos([]);
     api.myVideos().then(setMyVideos).catch(() => setMyVideos([]));
   }, [riderIds]);
+
+  // Inloggad tränare/admin: alla filmer från passet (i tränarens grupper), med vilka som ser dem.
+  const { isCoach } = useAuth();
+  const [coachVideos, setCoachVideos] = useState<Video[]>([]);
+  const [riderNames, setRiderNames] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!isCoach) return setCoachVideos([]);
+    api.videos().then(setCoachVideos).catch(() => setCoachVideos([]));
+    api.riders().then((rs) => setRiderNames(new Map(rs.map((r) => [r.id, r.name])))).catch(() => undefined);
+  }, [isCoach]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -96,7 +107,8 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
           </div>
         )}
         {selected && <SessionView session={selected} exercises={exercises} isNext={selected.id === next?.id} />}
-        {selected && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
+        {selected && !isCoach && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
+        {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} />}
       </main>
     </>
   );
@@ -115,6 +127,28 @@ function SessionVideos({ videos, showFor }: { videos: MyVideo[]; showFor: boolea
             <div className="exercise-body">
               <h3>{v.title || 'Film från passet'}</h3>
               {showFor && <p className="small">{v.for.join(', ')}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Tränarens vy: alla filmer från passet och vilka åkare som ser dem. */
+function CoachSessionVideos({ sessionId, videos, names }: { sessionId: string; videos: Video[]; names: Map<string, string> }) {
+  return (
+    <section className="my-videos">
+      <h2 className="section-title">FILMER FRÅN PASSET · {videos.length}</h2>
+      {videos.length === 0 && <p className="muted small">Inga filmer kopplade till passet. <Link to={`/tranare/filmer?pass=${sessionId}`}>Lägg till film</Link></p>}
+      <div className="exercise-list">
+        {videos.map((v) => (
+          <article key={v.id} className="card exercise">
+            <VideoEmbed youtubeId={v.youtubeId} title={v.title || 'Film'} />
+            <div className="exercise-body">
+              <h3>{v.title || 'Film från passet'}</h3>
+              <p className="small">Ses av: {[...v.groups.map((g) => `hela ${g}`), ...v.riderIds.map((id) => names.get(id) ?? '?')].join(', ')}</p>
+              <Link className="small" to={`/tranare/filmer?pass=${sessionId}`}>Ändra filmer</Link>
             </div>
           </article>
         ))}
