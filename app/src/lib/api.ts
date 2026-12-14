@@ -116,6 +116,16 @@ export const api = {
   createTemplate: (t: Omit<Template, 'id'>) => request<Template>('POST', '/api/templates', t),
   updateTemplate: (id: string, t: Omit<Template, 'id'>) => request<Template>('PUT', `/api/templates/${encodeURIComponent(id)}`, t),
   deleteTemplate: (id: string) => request<void>('DELETE', `/api/templates/${encodeURIComponent(id)}`),
+  riders: () => request<Rider[]>('GET', '/api/riders'),
+  createRider: (r: { name: string; group: Group }) => request<Rider>('POST', '/api/riders', r),
+  updateRider: (id: string, r: { name: string; group: Group }) => request<Rider>('PUT', `/api/riders/${encodeURIComponent(id)}`, r),
+  newRiderLink: (id: string) => request<Rider>('POST', `/api/riders/${encodeURIComponent(id)}/new-link`),
+  deleteRider: (id: string) => request<void>('DELETE', `/api/riders/${encodeURIComponent(id)}`),
+  videos: (sessionId?: string) => request<Video[]>('GET', `/api/videos${sessionId ? `?session=${encodeURIComponent(sessionId)}` : ''}`),
+  createVideo: (v: VideoInput) => request<Video>('POST', '/api/videos', v),
+  updateVideo: (id: string, v: VideoInput) => request<Video>('PUT', `/api/videos/${encodeURIComponent(id)}`, v),
+  deleteVideo: (id: string) => request<void>('DELETE', `/api/videos/${encodeURIComponent(id)}`),
+  myVideos: () => request<MyVideo[]>('GET', '/api/rider/videos'),
   users: () => request<UserInfo[]>('GET', '/api/users'),
   createUser: (u: { username: string; password: string; role: Role; groups: Group[] }) => request<UserInfo>('POST', '/api/users', u),
   updateUser: (username: string, u: { password?: string; role?: Role; groups?: Group[] }) =>
@@ -130,6 +140,52 @@ export interface ExerciseInput {
   categories: Category[];
   description: string;
   course?: Course;
+}
+
+/** Åkare (tränarens vy, inklusive den hemliga nyckeln i den personliga länken). */
+export interface Rider {
+  id: string;
+  name: string;
+  group: Group;
+  key: string;
+  createdAt: string;
+}
+
+export type RiderInfo = Pick<Rider, 'id' | 'name' | 'group'>;
+
+export const riderLink = (r: Pick<Rider, 'key'>) => `${location.origin}/a/${r.key}`;
+
+/** Film (tränarens vy). */
+export interface Video {
+  id: string;
+  youtubeId: string;
+  title: string;
+  date: string;
+  sessionId?: string;
+  riderIds: string[];
+  groups: Group[];
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface VideoInput {
+  youtube: string;
+  title: string;
+  date: string;
+  sessionId?: string;
+  riderIds: string[];
+  groups: Group[];
+}
+
+/** Film som en inloggad åkare ser. */
+export interface MyVideo {
+  id: string;
+  youtubeId: string;
+  title: string;
+  date: string;
+  sessionId?: string;
+  sessionTitle?: string;
+  for: string[];
 }
 
 export type Role = 'admin' | 'tranare';

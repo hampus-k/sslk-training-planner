@@ -1,5 +1,10 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { IconCalendar, IconCoach, IconVideo, Logo } from './components/Icons';
+import { IconCalendar, IconCoach, IconFilm, IconVideo, Logo } from './components/Icons';
+import { useRiders } from './lib/rider';
+import { MyVideosPage } from './pages/MyVideosPage';
+import { RiderLinkPage } from './pages/RiderLinkPage';
+import { RidersPage } from './pages/RidersPage';
+import { VideosPage } from './pages/VideosPage';
 import { CoachPage } from './pages/CoachPage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { GroupRiderPage, RiderPage } from './pages/RiderPage';
@@ -22,9 +27,12 @@ function usePassLink(): string {
 
 export function App() {
   const passLink = usePassLink();
+  const { riders } = useRiders();
   const NAV = [
     { to: passLink, label: 'Pass', icon: <IconCalendar size={22} />, end: true },
     { to: '/ovningar', label: 'Övningar', icon: <IconVideo size={22} />, end: false },
+    // Syns bara för åkare som loggat in med sin personliga länk
+    ...(riders.length > 0 ? [{ to: '/mina-filmer', label: 'Mina filmer', icon: <IconFilm size={22} />, end: false }] : []),
     { to: '/tranare', label: 'Tränare', icon: <IconCoach size={22} />, end: false },
   ];
   return (
@@ -45,6 +53,10 @@ export function App() {
         <Route path="/tranare/pass/:id" element={<SessionEditor />} />
         <Route path="/tranare/anvandare" element={<UsersPage />} />
         <Route path="/tranare/mallar" element={<TemplatesPage />} />
+        <Route path="/tranare/akare" element={<RidersPage />} />
+        <Route path="/tranare/filmer" element={<VideosPage />} />
+        <Route path="/mina-filmer" element={<MyVideosPage />} />
+        <Route path="/a/:key" element={<RiderLinkPage />} />
         <Route path="/tranare/mallar/:id" element={<TemplateEditor />} />
         <Route path="/:group" element={<GroupRiderPage />} />
         <Route path="*" element={<main className="page"><h1 className="page-title">Sidan finns inte</h1></main>} />

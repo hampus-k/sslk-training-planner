@@ -12,8 +12,9 @@ import { dirname } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { User } from './auth.js';
 import type { Exercise, Session, Template } from './model.js';
+import type { Rider, Video } from './riders.js';
 
-type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta';
+type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video';
 
 class Collection<T> {
   private readonly listStmt: StatementSync;
@@ -60,6 +61,8 @@ export class Store {
   readonly exercises: Collection<Exercise>;
   readonly templates: Collection<Template>;
   readonly users: Collection<User>;
+  readonly riders: Collection<Rider>;
+  readonly videos: Collection<Video>;
   /** Markeringar för engångsuppdateringar av innehåll */
   private readonly meta: Collection<{ id: string; at: string }>;
 
@@ -82,6 +85,8 @@ export class Store {
     this.exercises = new Collection<Exercise>(this.db, 'exercise', (e) => e.id);
     this.templates = new Collection<Template>(this.db, 'template', (t) => t.id);
     this.users = new Collection<User>(this.db, 'user', (u) => u.username);
+    this.riders = new Collection<Rider>(this.db, 'rider', (r) => r.id);
+    this.videos = new Collection<Video>(this.db, 'video', (v) => v.id);
     this.meta = new Collection<{ id: string; at: string }>(this.db, 'meta', (m) => m.id);
   }
 

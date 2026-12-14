@@ -48,7 +48,7 @@ h1, h2, h3 { margin: 0; }
 
 .bottomnav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   background: #fff; border-top: 1px solid #dce3ea;
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -236,5 +236,11 @@ textarea { resize: vertical; line-height: 1.45; }
 .course-source a { color: var(--navy); }
 .course-more { width: 100%; }
 .course-more summary { cursor: pointer; font-weight: 600; color: var(--navy); padding: 4px 0; }
+.rider-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.rider-chip { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 6px 8px 6px 14px; display: inline-flex; gap: 8px; align-items: center; }
+.rider-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.video-row { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px 12px; text-align: left; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.video-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.my-videos { margin-top: 20px; }
 .coach-text { color: var(--ink) !important; font-weight: 500; }
 .thumb-course { object-fit: contain; background: #fff; border: 1px solid var(--line); }

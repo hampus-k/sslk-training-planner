@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { SessionView } from '../components/SessionView';
-import { api, GROUPS, type Exercise, type Group, type Session } from '../lib/api';
+import { VideoEmbed } from '../components/VideoEmbed';
+import { useRiders } from '../lib/rider';
+import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
 import { groupFromPath, useGroup } from '../lib/useGroup';
 
@@ -27,6 +29,14 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [exercises, setExercises] = useState<Map<string, Exercise>>(new Map());
+  // Inloggad åkare (personlig länk): egna filmer visas under passet. Utan inloggning: som förut.
+  const { riders } = useRiders();
+  const [myVideos, setMyVideos] = useState<MyVideo[]>([]);
+  const riderIds = riders.map((r) => r.id).join(',');
+  useEffect(() => {
+    if (!riderIds) return setMyVideos([]);
+    api.myVideos().then(setMyVideos).catch(() => setMyVideos([]));
+  }, [riderIds]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,7 +96,29 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
           </div>
         )}
         {selected && <SessionView session={selected} exercises={exercises} isNext={selected.id === next?.id} />}
+        {selected && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
       </main>
     </>
+  );
+}
+
+/** Den inloggade åkarens filmer från passet. */
+function SessionVideos({ videos, showFor }: { videos: MyVideo[]; showFor: boolean }) {
+  if (videos.length === 0) return null;
+  return (
+    <section className="my-videos">
+      <h2 className="section-title">DINA FILMER FRÅN PASSET · {videos.length}</h2>
+      <div className="exercise-list">
+        {videos.map((v) => (
+          <article key={v.id} className="card exercise">
+            <VideoEmbed youtubeId={v.youtubeId} title={v.title || 'Film'} />
+            <div className="exercise-body">
+              <h3>{v.title || 'Film från passet'}</h3>
+              {showFor && <p className="small">{v.for.join(', ')}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

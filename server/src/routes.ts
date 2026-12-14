@@ -14,6 +14,7 @@ import {
   type User,
 } from './auth.js';
 import { HttpError, Router } from './http.js';
+import { addRiderRoutes, unlinkSession } from './riders.js';
 import { GROUPS, isValidId, parseGroups, parseExercise, parseSession, parseTemplate, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
@@ -148,6 +149,7 @@ export function createRouter(): Router {
     if (!old) throw notFound('Passet');
     if (!canManage(me, old.groups)) throw denyGroups(me);
     ctx.store.sessions.remove(old.id);
+    unlinkSession(ctx.store, old.id);
     return { status: 204 };
   });
 
@@ -222,6 +224,8 @@ export function createRouter(): Router {
     if (!isValidId(ctx.params.id) || !ctx.store.templates.remove(ctx.params.id)) throw notFound('Mallen');
     return { status: 204 };
   });
+
+  addRiderRoutes(r);
 
   return r;
 }

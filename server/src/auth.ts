@@ -86,17 +86,38 @@ export function readToken(token: string, now = Date.now()): string | null {
   }
 }
 
-export function tokenFromRequest(req: IncomingMessage): string | null {
+export function tokenFromRequest(req: IncomingMessage, name = COOKIE): string | null {
   const header = req.headers.cookie ?? '';
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === COOKIE) return decodeURIComponent(v.join('='));
+    if (k === name) return decodeURIComponent(v.join('='));
   }
   return null;
 }
 
+/** Signerar valfri JSON-data (används för åkarnas cookie). */
+export function signData(data: unknown): string {
+  const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
+  return `${payload}.${sign(payload)}`;
+}
+
+/** Läser signerad JSON-data, eller null om signaturen inte stämmer. */
+export function readSigned<T>(token: string | null): T | null {
+  if (!token) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
 /** Secure-flaggan sätts överallt utom lokalt (http://localhost). */
-function cookieAttrs(req: IncomingMessage): string {
+export function cookieAttrs(req: IncomingMessage): string {
   const fwd = req.headers['x-forwarded-host'];
   const host = (Array.isArray(fwd) ? fwd[0] : fwd) ?? req.headers.host ?? '';
   const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || isLocal();

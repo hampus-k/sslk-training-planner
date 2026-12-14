@@ -38,3 +38,6 @@ export const IconSearch = ({ size = 18 }: P) => (
 export function Logo() {
   return <img className="logo" src="/logo.png" alt="" width={40} height={40} />;
 }
+export const IconFilm = ({ size }: P) => (
+  <svg viewBox="0 0 22 22" {...s(size)}><rect x="3" y="3.5" width="16" height="15" rx="2" /><path d="M7 3.5v15M15 3.5v15M3 8h4M3 14h4M15 8h4M15 14h4" /></svg>
+);

@@ -150,6 +150,7 @@ export function SessionEditor() {
           {notice && <p className="notice">{notice}</p>}
           <div className="form-actions">
             {!isNew && <button type="button" className="btn btn-danger-ghost" onClick={remove}>Ta bort</button>}
+            {!isNew && <Link className="btn btn-ghost" to={`/tranare/filmer?pass=${id}`}>Filmer</Link>}
             <span className="spacer" />
             {auth.isAdmin && (
               <button type="button" className="btn btn-ghost" disabled={form.exercises.length === 0} onClick={() => setSavingTemplate(true)}>
