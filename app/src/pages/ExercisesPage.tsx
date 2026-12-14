@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { IconSearch } from '../components/Icons';
 import { CourseChips, CourseDetails, CourseImage } from '../components/CourseView';
 import { VideoEmbed } from '../components/VideoEmbed';
-import { api, CATEGORIES, categoryLabel, emptyCourse, type Category, type Course, type Exercise, type ExerciseInput } from '../lib/api';
+import { api, CATEGORIES, categoryLabel, emptyCourse, matchesFilter, type Category, type ExerciseFilter, type Course, type Exercise, type ExerciseInput } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 /** Övningsbanken. Alla kan titta; tränare kan lägga till och ändra. */
@@ -11,7 +11,7 @@ export function ExercisesPage() {
   const [list, setList] = useState<Exercise[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<Category | 'alla' | 'banor'>('alla');
+  const [cat, setCat] = useState<ExerciseFilter>('alla');
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null);
 
   const load = () => api.exercises().then(setList).catch((e: Error) => setError(e.message));
@@ -21,7 +21,7 @@ export function ExercisesPage() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (list ?? []).filter((e) => (cat === 'alla' || (cat === 'banor' ? e.kind === 'bana' : e.categories.includes(cat))) && (!q || e.name.toLowerCase().includes(q)));
+    return (list ?? []).filter((e) => matchesFilter(e, cat) && (!q || e.name.toLowerCase().includes(q)));
   }, [list, query, cat]);
 
   return (

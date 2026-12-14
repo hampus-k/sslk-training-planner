@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORIES, type Category, type Exercise } from '../lib/api';
+import { CATEGORIES, matchesFilter, type Exercise, type ExerciseFilter } from '../lib/api';
 import { categoryLabel } from '../lib/api';
 import { IconSearch } from './Icons';
 import { Thumb } from './VideoEmbed';
@@ -15,7 +15,7 @@ interface Props {
 export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<Category | 'alla' | 'banor'>('alla');
+  const [cat, setCat] = useState<ExerciseFilter>('alla');
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises.filter(
-      (e) => (cat === 'alla' || (cat === 'banor' ? e.kind === 'bana' : e.categories.includes(cat))) && (!q || e.name.toLowerCase().includes(q)),
+      (e) => matchesFilter(e, cat) && (!q || e.name.toLowerCase().includes(q)),
     );
   }, [exercises, query, cat]);
 

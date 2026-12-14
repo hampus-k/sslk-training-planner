@@ -40,6 +40,15 @@ export interface Exercise {
 
 export const isCourse = (e: Exercise) => e.kind === 'bana';
 
+export type ExerciseFilter = Category | 'alla' | 'banor';
+
+/** Metodiska banor visas bara under filtret "Metodiska banor"; övriga filter visar videoövningar. */
+export function matchesFilter(e: Exercise, f: ExerciseFilter): boolean {
+  if (f === 'banor') return isCourse(e);
+  if (isCourse(e)) return false;
+  return f === 'alla' || e.categories.includes(f);
+}
+
 export interface SessionExercise {
   exerciseId: string;
   text: string;
