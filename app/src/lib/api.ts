@@ -63,6 +63,8 @@ export interface Session {
   description: string;
   exercises: SessionExercise[];
   published: boolean;
+  /** Andel tävlingslik bana 0–100 % (bara för tränare; saknas = ej angivet) */
+  competitionPct?: number;
 }
 
 export type SessionInput = Omit<Session, 'id'>;

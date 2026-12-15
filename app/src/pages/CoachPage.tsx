@@ -4,6 +4,7 @@ import { api, GROUPS, type Group, type Session } from '../lib/api';
 import { groupPath } from '../lib/useGroup';
 import { LoginForm } from '../components/LoginForm';
 import { logout, useAuth } from '../lib/auth';
+import { competitionTotals, formatDuration } from '../lib/competition';
 import { isUpcoming, longDate } from '../lib/dates';
 
 export function CoachPage() {
@@ -54,6 +55,7 @@ function SessionList({ user, isAdmin, allGroups, myGroups }: { user: string; isA
       )}
       {error && <p className="alert">{error}</p>}
       {!list && !error && <p className="muted">Hämtar pass…</p>}
+      {visible && <CompetitionSummary sessions={visible} groups={allGroups || showAll || myGroups.length === 0 ? GROUPS : myGroups} />}
       {list && upcoming.length === 0 && <p className="muted">Inga kommande pass. Skapa ett nytt!</p>}
       <ul className="session-rows">
         {upcoming.map((s) => <SessionRow key={s.id} s={s} />)}
@@ -88,9 +90,48 @@ function SessionRow({ s }: { s: Session }) {
         <span className="sr-title">{s.title}</span>
         <span className="sr-meta">
           {s.groups.join(', ')} · {s.exercises.length} övningar
+          {s.competitionPct !== undefined && <span className="chip chip-blue">Tävlingslik {s.competitionPct} %</span>}
           {!s.published && <span className="chip chip-grey">UTKAST</span>}
         </span>
       </Link>
     </li>
+  );
+}
+
+/** Andel tävlingslik bana per grupp, för alla pass där tränaren angett procent. */
+function CompetitionSummary({ sessions, groups }: { sessions: Session[]; groups: readonly Group[] }) {
+  const totals = competitionTotals(sessions, groups);
+  return (
+    <details className="card competition-summary">
+      <summary>
+        <span className="cs-title">Tävlingslik bana</span>
+        <span className="cs-chips">
+          {totals.map((t) => (
+            <span key={t.group} className="cs-chip">{t.group} <strong>{t.pct === null ? '–' : `${t.pct} %`}</strong></span>
+          ))}
+        </span>
+      </summary>
+      <table className="cs-table">
+        <thead>
+          <tr><th>Grupp</th><th>Andel</th><th>Pass</th><th>Tävlingslikt / total tid</th></tr>
+        </thead>
+        <tbody>
+          {totals.map((t) => (
+            <tr key={t.group}>
+              <td>{t.group}</td>
+              <td>
+                {t.pct === null ? '–' : (
+                  <span className="cs-bar" role="img" aria-label={`${t.pct} procent`}><span style={{ width: `${t.pct}%` }} /></span>
+                )}
+                {t.pct !== null && <strong> {t.pct} %</strong>}
+              </td>
+              <td>{t.sessions}</td>
+              <td>{t.sessions ? `${formatDuration(t.competitionMinutes)} / ${formatDuration(t.minutes)}` : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">Räknas på alla pass där procent är angiven, viktat på passens längd. Pass utan procent räknas inte.</p>
+    </details>
   );
 }

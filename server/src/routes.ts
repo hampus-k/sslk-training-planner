@@ -15,7 +15,7 @@ import {
 } from './auth.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
-import { byOrder, GROUPS, isValidId, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
+import { byOrder, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
 const publicUser = (u: User) => ({ username: u.username, role: u.role, groups: u.groups ?? [], createdAt: u.createdAt });
@@ -112,13 +112,14 @@ export function createRouter(): Router {
       .filter((s) => s.published || coach)
       .filter((s) => !group || s.groups.includes(group as Session['groups'][number]))
       .sort(byDate);
-    return { body: list };
+    return { body: coach ? list : list.map(publicSession) };
   });
 
   r.add('GET', '/api/sessions/{id}', ({ params, user, store }) => {
     const s = isValidId(params.id) ? store.sessions.get(params.id) : null;
-    if (!s || (!s.published && !user())) throw notFound('Passet');
-    return { body: s };
+    const coach = user() !== null;
+    if (!s || (!s.published && !coach)) throw notFound('Passet');
+    return { body: coach ? s : publicSession(s) };
   });
 
   r.add('POST', '/api/sessions', async (ctx) => {

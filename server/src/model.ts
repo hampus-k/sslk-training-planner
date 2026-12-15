@@ -74,6 +74,8 @@ export interface Session {
   description: string;
   exercises: SessionExercise[];
   published: boolean;
+  /** Andel av passet (0–100 %) i tävlingslik bana. Bara för tränare; saknas = ej angivet. */
+  competitionPct?: number;
   updatedAt?: string;
 }
 
@@ -125,6 +127,13 @@ export function parseSession(body: unknown, id: string): Session {
 
   const exercises = parseSessionExercises(b.exercises);
 
+  let competitionPct: number | undefined;
+  if (b.competitionPct !== undefined && b.competitionPct !== null && b.competitionPct !== '') {
+    const n = Number(b.competitionPct);
+    if (!Number.isInteger(n) || n < 0 || n > 100) throw new ValidationError('Tävlingslik bana anges i hela procent, 0–100');
+    competitionPct = n;
+  }
+
   return {
     id,
     date,
@@ -136,7 +145,14 @@ export function parseSession(body: unknown, id: string): Session {
     description: str(b.description, 'Beskrivning', 2000, false),
     exercises,
     published: b.published === true,
+    ...(competitionPct === undefined ? {} : { competitionPct }),
   };
+}
+
+/** Utan tränarinloggning: ta bort det som bara tränarna ska se. */
+export function publicSession(s: Session): Session {
+  const { competitionPct: _hidden, ...rest } = s;
+  return rest;
 }
 
 function parseSessionExercises(v: unknown): SessionExercise[] {

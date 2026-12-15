@@ -208,3 +208,23 @@ test('kategorier: standard finns, admin lägger till, byter namn, sorterar och t
   await call('DELETE', '/api/categories/alla-2', undefined, admin);
   await call('DELETE', `/api/exercises/${ex.body.id}`, undefined, admin);
 });
+
+test('tävlingslik bana i procent syns bara för tränare', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  const pass = { date: '2026-12-21', start: '09:00', end: '11:00', groups: ['U12'], title: 'Tävlingslikt', exercises: [], published: true };
+  assert.equal((await call('POST', '/api/sessions', { ...pass, competitionPct: 101 }, admin)).status, 400);
+  assert.equal((await call('POST', '/api/sessions', { ...pass, competitionPct: 12.5 }, admin)).status, 400);
+  assert.equal((await call('POST', '/api/sessions', { ...pass, competitionPct: 'mycket' }, admin)).status, 400);
+  const s = await call('POST', '/api/sessions', { ...pass, competitionPct: 40 }, admin);
+  assert.equal(s.body.competitionPct, 40);
+  const empty = await call('POST', '/api/sessions', { ...pass, competitionPct: '' }, admin);
+  assert.equal(empty.body.competitionPct, undefined, 'tomt = ej angivet');
+
+  assert.equal((await call('GET', `/api/sessions/${s.body.id}`, undefined, admin)).body.competitionPct, 40);
+  assert.equal((await call('GET', `/api/sessions/${s.body.id}`)).body.competitionPct, undefined, 'åkare ser inte procenten');
+  const pub = (await call('GET', '/api/sessions?group=U12')).body.find((x: { id: string }) => x.id === s.body.id);
+  assert.equal(pub.competitionPct, undefined);
+  assert.ok(!('competitionPct' in pub));
+  await call('DELETE', `/api/sessions/${s.body.id}`, undefined, admin);
+  await call('DELETE', `/api/sessions/${empty.body.id}`, undefined, admin);
+});

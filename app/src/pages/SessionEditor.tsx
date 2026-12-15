@@ -141,6 +141,22 @@ export function SessionEditor() {
           </fieldset>
           <label>Rubrik<input required maxLength={100} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="T.ex. Fram–bak: friåkning och kortkäpp" /></label>
           <label>Kort beskrivning<textarea rows={4} maxLength={2000} value={form.description} onChange={(e) => set('description', e.target.value)} /></label>
+          <label className="pct-field">Tävlingslik bana (%)
+            <span className="pct-input">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                step={1}
+                value={form.competitionPct ?? ''}
+                onChange={(e) => set('competitionPct', e.target.value === '' ? undefined : Math.min(100, Math.max(0, Math.round(Number(e.target.value)))))}
+                placeholder="0–100"
+              />
+              <span aria-hidden="true">%</span>
+            </span>
+            <span className="hint">Hur stor del av passet som var i tävlingslik bana. Syns bara för tränare.</span>
+          </label>
         </section>
 
         <section className="editor-exercises">

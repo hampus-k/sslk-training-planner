@@ -17,6 +17,8 @@ källhänvisning – inga kopior av förbundets bilder ligger i repot. Parallels
 Grupper: **U8, U10, U12, U14, U16**. En tränare kan bara skapa, ändra och ta bort pass där *alla* passets
 grupper är tränarens egna. Passlistan visar tränarens grupper som standard (knappen *Visa alla grupper*
 visar övriga pass, som då är skrivskyddade). En admin utan tilldelade grupper hanterar alla grupper; en admin med grupper hanterar pass, åkare och filmer bara i dem (men har kvar adminrättigheterna för användare och mallar). Övningsbanken är gemensam.
+
+I varje pass kan tränaren ange hur stor del (0–100 %) som var i **tävlingslik bana**. Procenten syns bara för inloggade tränare och admin. Överst på Tränare-sidan visas andelen per grupp för alla pass där procent är angiven, viktat på passens längd.
 - **Övningsbanken** innehåller YouTube-videorna från säsongsplaneringen och går att utöka i appen.
 
 ## Struktur
