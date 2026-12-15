@@ -8,7 +8,7 @@
 // och kan kopplas till ett pass eller ligga fristående.
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { canManage, cookieAttrs, readSigned, signData, tokenFromRequest, type CurrentUser } from './auth.js';
+import { canManage, cookieAttrs, inMyGroups, readSigned, signData, tokenFromRequest, type CurrentUser } from './auth.js';
 import { HttpError, type Router } from './http.js';
 import { GROUPS, isValidId, parseGroups, parseYoutubeId, ValidationError, type Group } from './model.js';
 import type { Store } from './store.js';
@@ -201,7 +201,7 @@ export function addRiderRoutes(r: Router): void {
   // ---------- För tränare ----------
 
   const myRiders = (me: CurrentUser, store: Store) =>
-    store.riders.list().filter((x) => me.role === 'admin' || me.groups.includes(x.group));
+    store.riders.list().filter((x) => inMyGroups(me, x.group));
 
   r.add('GET', '/api/riders', (ctx) => {
     const me = ctx.requireUser();
@@ -260,7 +260,7 @@ export function addRiderRoutes(r: Router): void {
     const session = ctx.query.get('session');
     const list = ctx.store.videos
       .list()
-      .filter((v) => (me.role === 'admin' || videoGroups(v, ctx.store).some((g) => me.groups.includes(g))) && (!session || v.sessionId === session))
+      .filter((v) => videoGroups(v, ctx.store).some((g) => inMyGroups(me, g)) && (!session || v.sessionId === session))
       .sort(byDateDesc);
     return { body: list };
   });

@@ -14,7 +14,9 @@ export interface AuthState {
   user: CurrentUser | null;
   isCoach: boolean;
   isAdmin: boolean;
-  /** Grupper användaren får planera pass för (admin: alla). */
+  /** Admin utan tilldelade grupper – hanterar alla grupper. */
+  allGroups: boolean;
+  /** Grupper användaren får planera pass för (admin utan grupper: alla). */
   myGroups: Group[];
 }
 
@@ -48,8 +50,9 @@ export function useAuth(): AuthState {
     };
   }, []);
   const isAdmin = current?.role === 'admin';
-  const myGroups = isAdmin ? [...GROUPS] : (current?.groups ?? []);
-  return { loading, user: current, isCoach: current !== null, isAdmin, myGroups };
+  const allGroups = isAdmin && (current?.groups ?? []).length === 0;
+  const myGroups = allGroups ? [...GROUPS] : (current?.groups ?? []);
+  return { loading, user: current, isCoach: current !== null, isAdmin, allGroups, myGroups };
 }
 
 export async function login(username: string, password: string): Promise<void> {

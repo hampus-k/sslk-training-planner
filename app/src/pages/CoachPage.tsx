@@ -10,10 +10,10 @@ export function CoachPage() {
   const auth = useAuth();
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.user) return <LoginForm />;
-  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} myGroups={auth.myGroups} />;
+  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} allGroups={auth.allGroups} myGroups={auth.myGroups} />;
 }
 
-function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boolean; myGroups: Group[] }) {
+function SessionList({ user, isAdmin, allGroups, myGroups }: { user: string; isAdmin: boolean; allGroups: boolean; myGroups: Group[] }) {
   const [list, setList] = useState<Session[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
@@ -24,7 +24,7 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
   }, []);
 
   // Tränare ser i första hand pass för sina egna grupper.
-  const visible = isAdmin || showAll ? list : list?.filter((s) => s.groups.some((g) => myGroups.includes(g)));
+  const visible = allGroups || showAll ? list : list?.filter((s) => s.groups.some((g) => myGroups.includes(g)));
   const upcoming = visible?.filter((s) => isUpcoming(s)) ?? [];
   const past = (visible?.filter((s) => !isUpcoming(s)) ?? []).reverse();
 
@@ -40,7 +40,7 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
           {myGroups.length > 0 && <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>}
         </span>
       </div>
-      {!isAdmin && (
+      {!allGroups && (
         <div className="coach-filter">
           {myGroups.length === 0 ? (
             <p className="alert">Du har inga grupper ännu. Be admin lägga till dig i en grupp för att kunna planera pass.</p>
@@ -68,7 +68,7 @@ function SessionList({ user, isAdmin, myGroups }: { user: string; isAdmin: boole
       )}
       <p className="muted small footer-note">
         Länk för åkarna (utan inloggning):{' '}
-        {(isAdmin || myGroups.length === 0 ? GROUPS : myGroups).map((g, i) => (
+        {(allGroups || myGroups.length === 0 ? GROUPS : myGroups).map((g, i) => (
           <span key={g}>{i > 0 && ' · '}<Link to={groupPath(g)}>{location.host}{groupPath(g)}</Link></span>
         ))}
       </p>

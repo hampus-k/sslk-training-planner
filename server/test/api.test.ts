@@ -137,3 +137,30 @@ test('metodiska banor läggs till en gång, även i befintlig databas', async ()
   assert.equal(store.addExercisesOnce('test-banor', [bana]), 0, 'borttagen bana kommer inte tillbaka');
   assert.equal(store.exercises.get('trekappsbana'), null);
 });
+
+test('admin med grupper begränsas till dem, admin utan grupper hanterar alla', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  const pass = { date: '2026-12-20', start: '09:30', end: '11:30', groups: ['U12'], title: 'Gruppadmin', exercises: [] };
+  const created = await call('POST', '/api/users', { username: 'bosse', password: 'hemligt1', role: 'admin', groups: ['U12'] }, admin);
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.body.groups, ['U12']);
+  const bosse = cookieOf((await call('POST', '/api/auth/login', { username: 'bosse', password: 'hemligt1' })).setCookie);
+  assert.deepEqual((await call('GET', '/api/auth/me', undefined, bosse)).body, { username: 'bosse', role: 'admin', groups: ['U12'] });
+
+  assert.equal((await call('POST', '/api/sessions', pass, bosse)).status, 201);
+  const u16 = await call('POST', '/api/sessions', { ...pass, groups: ['U16'] }, admin);
+  assert.equal(u16.status, 201, 'admin utan grupper får alla');
+  assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U16'] }, bosse)).status, 403);
+  assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, bosse)).status, 403);
+  assert.equal((await call('POST', '/api/riders', { name: 'Kalle', group: 'U16' }, bosse)).status, 403);
+  assert.equal((await call('POST', '/api/riders', { name: 'Lisa', group: 'U12' }, bosse)).status, 201);
+
+  // Adminrättigheter (användare, mallar) finns kvar.
+  assert.equal((await call('GET', '/api/users', undefined, bosse)).status, 200);
+  const tpl = { title: 'Gruppadmins mall', focus: '', description: '', exercises: [] };
+  assert.equal((await call('POST', '/api/templates', tpl, bosse)).status, 201);
+
+  // Tas grupperna bort gäller alla grupper igen.
+  assert.deepEqual((await call('PUT', '/api/users/bosse', { groups: [] }, admin)).body.groups, []);
+  assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, bosse)).status, 204);
+});

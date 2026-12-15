@@ -28,10 +28,16 @@ export interface CurrentUser {
   groups: Group[];
 }
 
-/** Admin får hantera alla grupper, en tränare bara sina egna. */
+/** Admin utan tilldelade grupper hanterar alla grupper; annars gäller de tilldelade. */
+export const hasAllGroups = (user: CurrentUser) => user.role === 'admin' && user.groups.length === 0;
+
+/** Får användaren hantera pass/åkare/filmer i alla dessa grupper? */
 export function canManage(user: CurrentUser, groups: readonly Group[]): boolean {
-  return user.role === 'admin' || groups.every((g) => user.groups.includes(g));
+  return hasAllGroups(user) || groups.every((g) => user.groups.includes(g));
 }
+
+/** Hör gruppen till användarens grupper? */
+export const inMyGroups = (user: CurrentUser, g: Group) => hasAllGroups(user) || user.groups.includes(g);
 
 export const COOKIE = 'sslk_session';
 const SESSION_DAYS = 30;
