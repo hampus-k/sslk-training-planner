@@ -1,6 +1,6 @@
 # SSLK Pass
 
-Träningsplanering för Sundsvalls slalomklubb, U10–U16.
+Träningsplanering för Sundsvalls slalomklubb, U8–U16.
 
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
   Gruppadresser som `/u10`, `/u12`, `/u14` och `/u16` visar bara den gruppens pass (utan gruppväljare) – bra att dela med åkarna.
@@ -14,7 +14,7 @@ källhänvisning – inga kopior av förbundets bilder ligger i repot. Parallels
 (`app/public/banor/parallelslalom.svg`). Banorna finns i `data/banor.json` och läggs in en gång vid start,
 även i en befintlig databas; banor som tagits bort kommer inte tillbaka.
 
-Grupper: **U10, U12, U14, U16**. En tränare kan bara skapa, ändra och ta bort pass där *alla* passets
+Grupper: **U8, U10, U12, U14, U16**. En tränare kan bara skapa, ändra och ta bort pass där *alla* passets
 grupper är tränarens egna. Passlistan visar tränarens grupper som standard (knappen *Visa alla grupper*
 visar övriga pass, som då är skrivskyddade). En admin utan tilldelade grupper hanterar alla grupper; en admin med grupper hanterar pass, åkare och filmer bara i dem (men har kvar adminrättigheterna för användare och mallar). Övningsbanken är gemensam.
 - **Övningsbanken** innehåller YouTube-videorna från säsongsplaneringen och går att utöka i appen.

@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 const roleLabel = (r: Role) => (r === 'admin' ? 'Admin' : 'Tränare');
 const toggleIn = (list: Group[], g: Group) => GROUPS.filter((x) => (x === g ? !list.includes(g) : list.includes(x)));
 
-/** Knapprad för grupper (U10–U16). */
+/** Knapprad för grupper (U8–U16). */
 function GroupToggles({ value, onToggle, label }: { value: Group[]; onToggle: (g: Group) => void; label: string }) {
   return (
     <div className="chips" role="group" aria-label={label}>

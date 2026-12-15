@@ -1,4 +1,4 @@
-export const GROUPS = ['U10', 'U12', 'U14', 'U16'] as const;
+export const GROUPS = ['U8', 'U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export const CATEGORIES = [

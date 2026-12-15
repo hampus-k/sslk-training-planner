@@ -87,6 +87,7 @@ test('hela flödet: admin, tränare, pass och behörigheter', async () => {
   assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, anna)).status, 403);
   assert.equal((await call('PUT', `/api/sessions/${published.body.id}`, { ...pass, groups: ['U16'] }, anna)).status, 403);
   assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U10'] }, anna)).status, 201, 'U10 finns');
+  assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U8'] }, admin)).status, 201, 'U8 finns');
 
   const upd = await call('PUT', `/api/sessions/${published.body.id}`, { ...pass, title: 'Ny', published: true }, anna);
   assert.equal(upd.body.title, 'Ny');
