@@ -1,5 +1,5 @@
 // Serverar den byggda webbappen (app/dist) med SPA-fallback till index.html.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 
@@ -34,6 +34,19 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+/** Webbadressen som besökaren använde, t.ex. https://sslk-pass…azurewebsites.net (null om Host ser konstig ut). */
+export function siteOrigin(req: IncomingMessage): string | null {
+  const host = req.headers.host ?? '';
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) return null;
+  const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+  return `${local ? 'http' : 'https'}://${host}`;
+}
+
+/** Delningsförhandsvisningar kräver absolut bildadress i og:image. */
+export function withAbsoluteOgImage(html: string, origin: string | null): string {
+  return origin ? html.replace(/(<meta property="og:image" content=")(\/[^"]*)"/, `$1${origin}$2"`) : html;
+}
+
 export function serveStatic(webRoot: string, req: IncomingMessage, res: ServerResponse): void {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405).end();
@@ -65,5 +78,6 @@ export function serveStatic(webRoot: string, req: IncomingMessage, res: ServerRe
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
   if (req.method === 'HEAD') res.end();
+  else if (extname(file) === '.html') res.end(withAbsoluteOgImage(readFileSync(file, 'utf8'), siteOrigin(req)));
   else createReadStream(file).pipe(res);
 }
