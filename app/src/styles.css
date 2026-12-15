@@ -275,3 +275,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .cs-table td { padding: 6px; border-top: 1px solid var(--line, #e3e8ef); white-space: nowrap; }
 .cs-bar { display: inline-block; width: 64px; height: 8px; border-radius: 4px; background: var(--blue-soft); vertical-align: middle; overflow: hidden; }
 .cs-bar > span { display: block; height: 100%; background: var(--navy); }
+.cs-season { font-weight: 500; color: var(--muted-2); font-size: 13px; margin-left: 4px; }
+.cs-season-pick { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+.cs-season-pick select { width: auto; }

@@ -28,3 +28,20 @@ describe('competitionTotals', () => {
     expect(formatDuration(45)).toBe('45 min');
   });
 });
+
+import { seasonLabel, seasonOf, seasonsWithData } from './competition';
+
+describe('säsonger', () => {
+  it('säsongen går augusti–juli', () => {
+    expect(seasonOf('2026-08-01')).toBe(2026);
+    expect(seasonOf('2026-12-15')).toBe(2026);
+    expect(seasonOf('2027-07-31')).toBe(2026);
+    expect(seasonOf('2026-07-31')).toBe(2025);
+    expect(seasonLabel(2026)).toBe('2026/27');
+    expect(seasonLabel(2099)).toBe('2099/00');
+  });
+  it('listar säsonger med data plus innevarande, nyast först', () => {
+    const list = [s('a', '09:00', '10:00', ['U12'], 50), s('b', '09:00', '10:00', ['U12'])].map((x, i) => ({ ...x, date: ['2025-02-01', '2023-12-01'][i] }));
+    expect(seasonsWithData(list, '2026-12-15')).toEqual([2026, 2024]);
+  });
+});

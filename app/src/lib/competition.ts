@@ -41,3 +41,22 @@ export function formatDuration(min: number): string {
   const m = Math.round(min % 60);
   return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
 }
+
+/** Säsongen börjar 1 augusti (barmarksträningen) och slutar 31 juli. */
+export const SEASON_START_MONTH = 8;
+
+/** Startåret för säsongen som datumet hör till: 2026-12-15 → 2026, 2027-03-01 → 2026. */
+export function seasonOf(isoDate: string): number {
+  const y = Number(isoDate.slice(0, 4));
+  return Number(isoDate.slice(5, 7)) >= SEASON_START_MONTH ? y : y - 1;
+}
+
+/** 2026 → "2026/27" */
+export const seasonLabel = (start: number) => `${start}/${String((start + 1) % 100).padStart(2, '0')}`;
+
+/** Säsonger med minst ett pass med procent, plus innevarande; nyast först. */
+export function seasonsWithData(sessions: Session[], today: string): number[] {
+  const set = new Set([seasonOf(today)]);
+  for (const s of sessions) if (s.competitionPct !== undefined) set.add(seasonOf(s.date));
+  return [...set].sort((a, b) => b - a);
+}

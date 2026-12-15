@@ -4,8 +4,8 @@ import { api, GROUPS, type Group, type Session } from '../lib/api';
 import { groupPath } from '../lib/useGroup';
 import { LoginForm } from '../components/LoginForm';
 import { logout, useAuth } from '../lib/auth';
-import { competitionTotals, formatDuration } from '../lib/competition';
-import { isUpcoming, longDate } from '../lib/dates';
+import { competitionTotals, formatDuration, seasonLabel, seasonOf, seasonsWithData } from '../lib/competition';
+import { isUpcoming, longDate, nowInSweden } from '../lib/dates';
 
 export function CoachPage() {
   const auth = useAuth();
@@ -100,17 +100,28 @@ function SessionRow({ s }: { s: Session }) {
 
 /** Andel tävlingslik bana per grupp, för alla pass där tränaren angett procent. */
 function CompetitionSummary({ sessions, groups }: { sessions: Session[]; groups: readonly Group[] }) {
-  const totals = competitionTotals(sessions, groups);
+  const today = nowInSweden().date;
+  const seasons = seasonsWithData(sessions, today);
+  // 'alla' eller säsongens startår; standard är innevarande säsong.
+  const [season, setSeason] = useState<number | 'alla'>(seasonOf(today));
+  const inSeason = season === 'alla' ? sessions : sessions.filter((s) => seasonOf(s.date) === season);
+  const totals = competitionTotals(inSeason, groups);
   return (
     <details className="card competition-summary">
       <summary>
-        <span className="cs-title">Tävlingslik bana</span>
+        <span className="cs-title">Tävlingslik bana <span className="cs-season">{season === 'alla' ? 'alla säsonger' : seasonLabel(season)}</span></span>
         <span className="cs-chips">
           {totals.map((t) => (
             <span key={t.group} className="cs-chip">{t.group} <strong>{t.pct === null ? '–' : `${t.pct} %`}</strong></span>
           ))}
         </span>
       </summary>
+      <label className="cs-season-pick">Säsong
+        <select value={season} onChange={(e) => setSeason(e.target.value === 'alla' ? 'alla' : Number(e.target.value))}>
+          {seasons.map((y) => <option key={y} value={y}>{seasonLabel(y)}</option>)}
+          <option value="alla">Alla säsonger</option>
+        </select>
+      </label>
       <table className="cs-table">
         <thead>
           <tr><th>Grupp</th><th>Andel</th><th>Pass</th><th>Tävlingslikt / total tid</th></tr>
@@ -131,7 +142,7 @@ function CompetitionSummary({ sessions, groups }: { sessions: Session[]; groups:
           ))}
         </tbody>
       </table>
-      <p className="muted small">Räknas på alla pass där procent är angiven, viktat på passens längd. Pass utan procent räknas inte.</p>
+      <p className="muted small">Säsongen räknas 1 augusti–31 juli. Räknas på pass där procent är angiven, viktat på passens längd. Pass utan procent räknas inte.</p>
     </details>
   );
 }
