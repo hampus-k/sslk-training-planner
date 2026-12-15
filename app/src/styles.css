@@ -248,3 +248,12 @@ textarea { resize: vertical; line-height: 1.45; }
 .my-videos { margin-top: 20px; }
 .coach-text { color: var(--ink) !important; font-weight: 500; }
 .thumb-course { object-fit: contain; background: #fff; border: 1px solid var(--line); }
+
+/* Kategorier (admin) */
+.category-rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.category-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; }
+.category-name { font-weight: 600; }
+.category-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Övningsformuläret: hamna under sidhuvudet när man scrollar dit; markera övningen som ändras */
+.scroll-target { scroll-margin-top: 12px; }
+.card.exercise.editing { outline: 3px solid var(--navy); outline-offset: 2px; }

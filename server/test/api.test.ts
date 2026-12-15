@@ -165,3 +165,46 @@ test('admin med grupper begränsas till dem, admin utan grupper hanterar alla', 
   assert.deepEqual((await call('PUT', '/api/users/bosse', { groups: [] }, admin)).body.groups, []);
   assert.equal((await call('DELETE', `/api/sessions/${u16.body.id}`, undefined, bosse)).status, 204);
 });
+
+test('kategorier: standard finns, admin lägger till, byter namn, sorterar och tar bort', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  await call('POST', '/api/users', { username: 'cecilia', password: 'hemligt1', groups: ['U14'] }, admin);
+  const tranare = cookieOf((await call('POST', '/api/auth/login', { username: 'cecilia', password: 'hemligt1' })).setCookie);
+
+  const start = (await call('GET', '/api/categories')).body;
+  assert.deepEqual(start.map((c: { id: string }) => c.id), ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration']);
+  assert.equal(start[0].label, 'Fram–bak');
+
+  assert.equal((await call('POST', '/api/categories', { label: 'Teknik' }, tranare)).status, 403);
+  assert.equal((await call('POST', '/api/categories', { label: '' }, admin)).status, 400);
+  const teknik = await call('POST', '/api/categories', { label: 'Teknik' }, admin);
+  assert.equal(teknik.status, 201);
+  assert.deepEqual(teknik.body, { id: 'teknik', label: 'Teknik', order: 6 });
+  assert.equal((await call('POST', '/api/categories', { label: 'teknik' }, admin)).status, 409);
+  assert.equal((await call('POST', '/api/categories', { label: 'Alla' }, admin)).body.id, 'alla-2', 'filternamn används inte som id');
+
+  // Övning med den nya kategorin
+  const ex = await call('POST', '/api/exercises', { name: 'Teknikövning', youtube: 's-AEEhmZBk4', categories: ['teknik', 'fram-bak'] }, tranare);
+  assert.equal(ex.status, 201);
+  assert.deepEqual(ex.body.categories, ['fram-bak', 'teknik']);
+  assert.equal((await call('POST', '/api/exercises', { name: 'X', youtube: 's-AEEhmZBk4', categories: ['finns-inte'] }, tranare)).status, 400);
+
+  // Byt namn: id oförändrat
+  assert.equal((await call('PUT', '/api/categories/teknik', { label: 'Grundteknik' }, admin)).body.label, 'Grundteknik');
+  assert.equal((await call('PUT', '/api/categories/teknik', { label: 'Rotation' }, admin)).status, 409);
+  assert.equal((await call('PUT', '/api/categories/finns-inte', { label: 'Y' }, admin)).status, 404);
+
+  // Sortera
+  const ids = (await call('GET', '/api/categories')).body.map((c: { id: string }) => c.id).reverse();
+  assert.equal((await call('PUT', '/api/categories', { ids: ids.slice(1) }, admin)).status, 400);
+  assert.deepEqual((await call('PUT', '/api/categories', { ids }, admin)).body.map((c: { id: string }) => c.id), ids);
+
+  // Ta bort: försvinner från övningen, övningen finns kvar
+  assert.equal((await call('DELETE', '/api/categories/teknik', undefined, tranare)).status, 403);
+  assert.equal((await call('DELETE', '/api/categories/teknik', undefined, admin)).status, 204);
+  const after = (await call('GET', '/api/exercises')).body.find((e: { id: string }) => e.id === ex.body.id);
+  assert.deepEqual(after.categories, ['fram-bak']);
+  assert.equal(store.categories.get('teknik'), null);
+  await call('DELETE', '/api/categories/alla-2', undefined, admin);
+  await call('DELETE', `/api/exercises/${ex.body.id}`, undefined, admin);
+});

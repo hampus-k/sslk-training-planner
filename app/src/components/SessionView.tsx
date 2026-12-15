@@ -1,5 +1,5 @@
 import type { Exercise, Session } from '../lib/api';
-import { categoryLabel } from '../lib/api';
+import { categoryLabel, useCategories } from '../lib/categories';
 import { longDate } from '../lib/dates';
 import { IconClock, IconMountain } from './Icons';
 import { CourseChips, CourseDetails, CourseImage } from './CourseView';
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function SessionView({ session, exercises, isNext }: Props) {
+  useCategories();
   const items = session.exercises
     .map((se) => ({ se, ex: exercises.get(se.exerciseId) }))
     .filter((x): x is { se: typeof x.se; ex: Exercise } => !!x.ex);

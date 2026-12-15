@@ -1,16 +1,12 @@
 export const GROUPS = ['U8', 'U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
-export const CATEGORIES = [
-  { id: 'fram-bak', label: 'Fram–bak' },
-  { id: 'sida-sida', label: 'Sida–sida' },
-  { id: 'upp-ned', label: 'Upp–ned' },
-  { id: 'rotation', label: 'Rotation' },
-  { id: 'inspiration', label: 'Inspiration' },
-] as const;
-export type Category = (typeof CATEGORIES)[number]['id'];
-
-export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+/** Övningskategori (admin hanterar dem under Övningar → Kategorier). */
+export interface Category {
+  id: string;
+  label: string;
+  order: number;
+}
 
 /** Metodisk bana: uppställning och instruktioner i stället för video. */
 export interface Course {
@@ -32,7 +28,8 @@ export interface Exercise {
   name: string;
   kind?: 'video' | 'bana';
   youtubeId: string;
-  categories: Category[];
+  /** Kategori-id:n */
+  categories: string[];
   description: string;
   course?: Course;
   needsName?: boolean;
@@ -40,7 +37,8 @@ export interface Exercise {
 
 export const isCourse = (e: Exercise) => e.kind === 'bana';
 
-export type ExerciseFilter = Category | 'alla' | 'banor';
+/** 'alla', 'banor' eller ett kategori-id */
+export type ExerciseFilter = string;
 
 /** Metodiska banor visas bara under filtret "Metodiska banor"; övriga filter visar videoövningar. */
 export function matchesFilter(e: Exercise, f: ExerciseFilter): boolean {
@@ -112,6 +110,11 @@ export const api = {
   createExercise: (e: ExerciseInput) => request<Exercise>('POST', '/api/exercises', e),
   updateExercise: (id: string, e: ExerciseInput) => request<Exercise>('PUT', `/api/exercises/${encodeURIComponent(id)}`, e),
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
+  categories: () => request<Category[]>('GET', '/api/categories'),
+  createCategory: (label: string) => request<Category>('POST', '/api/categories', { label }),
+  renameCategory: (id: string, label: string) => request<Category>('PUT', `/api/categories/${encodeURIComponent(id)}`, { label }),
+  orderCategories: (ids: string[]) => request<Category[]>('PUT', '/api/categories', { ids }),
+  deleteCategory: (id: string) => request<void>('DELETE', `/api/categories/${encodeURIComponent(id)}`),
   templates: () => request<Template[]>('GET', '/api/templates'),
   createTemplate: (t: Omit<Template, 'id'>) => request<Template>('POST', '/api/templates', t),
   updateTemplate: (id: string, t: Omit<Template, 'id'>) => request<Template>('PUT', `/api/templates/${encodeURIComponent(id)}`, t),
@@ -137,7 +140,7 @@ export interface ExerciseInput {
   name: string;
   kind: 'video' | 'bana';
   youtube: string;
-  categories: Category[];
+  categories: string[];
   description: string;
   course?: Course;
 }

@@ -6,6 +6,7 @@ import { RiderLinkPage } from './pages/RiderLinkPage';
 import { RidersPage } from './pages/RidersPage';
 import { VideosPage } from './pages/VideosPage';
 import { CoachPage } from './pages/CoachPage';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { GroupRiderPage, RiderPage } from './pages/RiderPage';
 import { SessionEditor } from './pages/SessionEditor';
@@ -49,6 +50,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<RiderPage />} />
         <Route path="/ovningar" element={<ExercisesPage />} />
+        <Route path="/ovningar/kategorier" element={<CategoriesPage />} />
         <Route path="/tranare" element={<CoachPage />} />
         <Route path="/tranare/pass/:id" element={<SessionEditor />} />
         <Route path="/tranare/anvandare" element={<UsersPage />} />

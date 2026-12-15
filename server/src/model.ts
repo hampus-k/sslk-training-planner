@@ -3,8 +3,31 @@
 export const GROUPS = ['U8', 'U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
-export const CATEGORIES = ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration'] as const;
-export type Category = (typeof CATEGORIES)[number];
+/** Övningskategori. Admin lägger till, byter namn på, sorterar och tar bort. */
+export interface Category {
+  id: string;
+  label: string;
+  order: number;
+}
+
+/** Kategorierna som finns från början (skapas en gång i varje databas). */
+export const DEFAULT_CATEGORIES: Category[] = [
+  { id: 'fram-bak', label: 'Fram–bak', order: 1 },
+  { id: 'sida-sida', label: 'Sida–sida', order: 2 },
+  { id: 'upp-ned', label: 'Upp–ned', order: 3 },
+  { id: 'rotation', label: 'Rotation', order: 4 },
+  { id: 'inspiration', label: 'Inspiration', order: 5 },
+];
+const DEFAULT_IDS = DEFAULT_CATEGORIES.map((c) => c.id);
+/** Filternamn i appen som inte får användas som kategori-id. */
+export const RESERVED_CATEGORY_IDS = ['alla', 'banor'];
+
+export const byOrder = (a: Category, b: Category) => a.order - b.order || a.label.localeCompare(b.label, 'sv');
+
+export function parseCategoryLabel(body: unknown): string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  return str(b.label, 'Namn', 40);
+}
 
 /** Metodisk bana: uppställning och instruktioner i stället för video. */
 export interface Course {
@@ -28,7 +51,8 @@ export interface Exercise {
   kind?: 'video' | 'bana';
   /** Tom för banor */
   youtubeId: string;
-  categories: Category[];
+  /** Kategori-id:n */
+  categories: string[];
   description: string;
   course?: Course;
   needsName?: boolean;
@@ -182,7 +206,8 @@ function parseCourse(v: unknown): Course {
   };
 }
 
-export function parseExercise(body: unknown, id: string): Exercise {
+/** validCategories: giltiga kategori-id:n i visningsordning. */
+export function parseExercise(body: unknown, id: string, validCategories: readonly string[] = DEFAULT_IDS): Exercise {
   if (!body || typeof body !== 'object') throw new ValidationError('Ogiltig data');
   const b = body as Record<string, unknown>;
   const isCourse = b.kind === 'bana';
@@ -192,14 +217,14 @@ export function parseExercise(body: unknown, id: string): Exercise {
     if (!youtubeId) throw new ValidationError('Det går inte att läsa ut en YouTube-video ur länken');
   }
   const cats = Array.isArray(b.categories) ? [...new Set(b.categories)] : [];
-  if (!cats.every((c) => (CATEGORIES as readonly string[]).includes(c as string))) {
+  if (!cats.every((c) => validCategories.includes(c as string))) {
     throw new ValidationError('Okänd kategori');
   }
   const ex: Exercise = {
     id,
     name: str(b.name, 'Namn', 80),
     youtubeId,
-    categories: CATEGORIES.filter((c) => cats.includes(c)),
+    categories: validCategories.filter((c) => cats.includes(c)),
     description: str(b.description, 'Beskrivning', 1000, false),
   };
   if (isCourse) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORIES, matchesFilter, type Exercise, type ExerciseFilter } from '../lib/api';
-import { categoryLabel } from '../lib/api';
+import { matchesFilter, type Exercise, type ExerciseFilter } from '../lib/api';
+import { categoryLabel, useCategories } from '../lib/categories';
 import { IconSearch } from './Icons';
 import { Thumb } from './VideoEmbed';
 
@@ -14,6 +14,7 @@ interface Props {
 /** Helskärmsdialog för att välja övningar ur banken. */
 export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const categories = useCategories();
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<ExerciseFilter>('alla');
   const [picked, setPicked] = useState<string[]>([]);
@@ -47,7 +48,7 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
           <input type="search" placeholder="Sök övning…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="filter-row">
-          {(['alla', 'banor', ...CATEGORIES.map((c) => c.id)] as const).map((c) => (
+          {['alla', 'banor', ...categories.map((c) => c.id)].map((c) => (
             <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
               {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : categoryLabel(c)}
             </button>

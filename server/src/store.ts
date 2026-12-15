@@ -11,10 +11,10 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { User } from './auth.js';
-import type { Exercise, Session, Template } from './model.js';
+import { DEFAULT_CATEGORIES, type Category, type Exercise, type Session, type Template } from './model.js';
 import type { Rider, Video } from './riders.js';
 
-type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video';
+type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video' | 'category';
 
 class Collection<T> {
   private readonly listStmt: StatementSync;
@@ -63,6 +63,7 @@ export class Store {
   readonly users: Collection<User>;
   readonly riders: Collection<Rider>;
   readonly videos: Collection<Video>;
+  readonly categories: Collection<Category>;
   /** Markeringar för engångsuppdateringar av innehåll */
   private readonly meta: Collection<{ id: string; at: string }>;
 
@@ -88,6 +89,17 @@ export class Store {
     this.riders = new Collection<Rider>(this.db, 'rider', (r) => r.id);
     this.videos = new Collection<Video>(this.db, 'video', (v) => v.id);
     this.meta = new Collection<{ id: string; at: string }>(this.db, 'meta', (m) => m.id);
+    this.categories = new Collection<Category>(this.db, 'category', (c) => c.id);
+    // Standardkategorierna skapas en gång; det admin tar bort kommer inte tillbaka.
+    if (!this.meta.get('kategorier-v1')) {
+      for (const c of DEFAULT_CATEGORIES) if (!this.categories.get(c.id)) this.categories.put(c);
+      this.meta.put({ id: 'kategorier-v1', at: new Date().toISOString() });
+    }
+  }
+
+  /** Kategori-id:n i visningsordning. */
+  categoryIds(): string[] {
+    return this.categories.list().sort((a, b) => a.order - b.order).map((c) => c.id);
   }
 
   /**

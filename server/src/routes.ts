@@ -15,7 +15,7 @@ import {
 } from './auth.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
-import { GROUPS, isValidId, parseGroups, parseExercise, parseSession, parseTemplate, slugify, type Session } from './model.js';
+import { byOrder, GROUPS, isValidId, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
 const publicUser = (u: User) => ({ username: u.username, role: u.role, groups: u.groups ?? [], createdAt: u.createdAt });
@@ -161,7 +161,7 @@ export function createRouter(): Router {
 
   r.add('POST', '/api/exercises', async (ctx) => {
     ctx.requireUser();
-    const draft = parseExercise(await ctx.body(), 'tmp');
+    const draft = parseExercise(await ctx.body(), 'tmp', ctx.store.categoryIds());
     const base = slugify(draft.name) || draft.youtubeId.toLowerCase();
     let id = base;
     for (let n = 2; ctx.store.exercises.get(id); n++) id = `${base}-${n}`;
@@ -174,7 +174,7 @@ export function createRouter(): Router {
     ctx.requireUser();
     const id = ctx.params.id;
     if (!isValidId(id) || !ctx.store.exercises.get(id)) throw notFound('Övningen');
-    const ex = parseExercise(await ctx.body(), id);
+    const ex = parseExercise(await ctx.body(), id, ctx.store.categoryIds());
     ctx.store.exercises.put(ex);
     return { body: ex };
   });
@@ -189,6 +189,59 @@ export function createRouter(): Router {
       throw new HttpError(409, `Övningen används i ${used} pass eller en mall och kan inte tas bort`);
     }
     if (!ctx.store.exercises.remove(id)) throw notFound('Övningen');
+    return { status: 204 };
+  });
+
+  // ---------- Kategorier (läses av alla, ändras av admin) ----------
+
+  r.add('GET', '/api/categories', ({ store }) => ({ body: store.categories.list().sort(byOrder) }));
+
+  r.add('POST', '/api/categories', async (ctx) => {
+    ctx.requireAdmin();
+    const label = parseCategoryLabel(await ctx.body());
+    const all = ctx.store.categories.list();
+    if (all.some((c) => c.label.toLowerCase() === label.toLowerCase())) throw new HttpError(409, `Kategorin ${label} finns redan`);
+    const base = slugify(label) || 'kategori';
+    let id = base;
+    for (let n = 2; ctx.store.categories.get(id) || RESERVED_CATEGORY_IDS.includes(id); n++) id = `${base}-${n}`;
+    const c = { id, label, order: Math.max(0, ...all.map((x) => x.order)) + 1 };
+    ctx.store.categories.put(c);
+    return { status: 201, body: c };
+  });
+
+  // PUT /api/categories – ny ordning: { ids: [...] }
+  r.add('PUT', '/api/categories', async (ctx) => {
+    ctx.requireAdmin();
+    const b = await ctx.body();
+    const ids = Array.isArray(b.ids) ? b.ids : [];
+    const all = ctx.store.categories.list();
+    if (ids.length !== all.length || !all.every((c) => ids.includes(c.id))) throw new HttpError(400, 'Ordningen måste innehålla alla kategorier');
+    for (const c of all) ctx.store.categories.put({ ...c, order: ids.indexOf(c.id) + 1 });
+    return { body: ctx.store.categories.list().sort(byOrder) };
+  });
+
+  // PUT /api/categories/{id} – byt namn (id:t är oförändrat, så övningarna behåller kategorin)
+  r.add('PUT', '/api/categories/{id}', async (ctx) => {
+    ctx.requireAdmin();
+    const old = isValidId(ctx.params.id) ? ctx.store.categories.get(ctx.params.id) : null;
+    if (!old) throw notFound('Kategorin');
+    const label = parseCategoryLabel(await ctx.body());
+    if (ctx.store.categories.list().some((c) => c.id !== old.id && c.label.toLowerCase() === label.toLowerCase())) {
+      throw new HttpError(409, `Kategorin ${label} finns redan`);
+    }
+    const c = { ...old, label };
+    ctx.store.categories.put(c);
+    return { body: c };
+  });
+
+  // DELETE – kategorin tas också bort från övningarna (övningarna finns kvar)
+  r.add('DELETE', '/api/categories/{id}', (ctx) => {
+    ctx.requireAdmin();
+    const id = ctx.params.id;
+    if (!isValidId(id) || !ctx.store.categories.remove(id)) throw notFound('Kategorin');
+    for (const e of ctx.store.exercises.list()) {
+      if (e.categories.includes(id)) ctx.store.exercises.put({ ...e, categories: e.categories.filter((c) => c !== id) });
+    }
     return { status: 204 };
   });
 
