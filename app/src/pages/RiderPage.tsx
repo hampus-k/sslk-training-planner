@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { SessionView } from '../components/SessionView';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
 import { useAuth } from '../lib/auth';
+import { useRefresh } from '../lib/useRefresh';
 import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
 import { groupFromPath, useGroup } from '../lib/useGroup';
@@ -29,6 +30,9 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const group = lockedGroup ?? savedGroup;
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
+  // Hämta om pass och filmer när man kommer tillbaka till sidan (annan flik, appen i bakgrunden).
+  const refresh = useRefresh();
+  const loadedGroup = useRef<Group | null>(null);
   const [exercises, setExercises] = useState<Map<string, Exercise>>(new Map());
   // Inloggad åkare (personlig länk): egna filmer visas under passet. Utan inloggning: som förut.
   const { riders } = useRiders();
@@ -36,8 +40,8 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const riderIds = riders.map((r) => r.id).join(',');
   useEffect(() => {
     if (!riderIds) return setMyVideos([]);
-    api.myVideos().then(setMyVideos).catch(() => setMyVideos([]));
-  }, [riderIds]);
+    api.myVideos().then(setMyVideos).catch(() => undefined);
+  }, [riderIds, refresh]);
 
   // Inloggad tränare/admin: alla filmer från passet (i tränarens grupper), med vilka som ser dem.
   const { isCoach } = useAuth();
@@ -45,14 +49,16 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const [riderNames, setRiderNames] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     if (!isCoach) return setCoachVideos([]);
-    api.videos().then(setCoachVideos).catch(() => setCoachVideos([]));
+    api.videos().then(setCoachVideos).catch(() => undefined);
     api.riders().then((rs) => setRiderNames(new Map(rs.map((r) => [r.id, r.name])))).catch(() => undefined);
-  }, [isCoach]);
+  }, [isCoach, refresh]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    setSessions(null);
+    // Vid gruppbyte: töm listan. Vid omhämtning: behåll det som visas tills nya data kommit.
+    if (loadedGroup.current !== group) setSessions(null);
+    loadedGroup.current = group;
     setError(null);
     Promise.all([api.sessions(group), api.exercises()])
       .then(([s, e]) => {
@@ -66,7 +72,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
     return () => {
       alive = false;
     };
-  }, [group]);
+  }, [group, refresh]);
 
   // Närmaste kommande pass väljs automatiskt. Finns inget kommande visas det senaste.
   const { next, fallback } = useMemo(() => {
