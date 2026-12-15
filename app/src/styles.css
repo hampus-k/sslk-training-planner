@@ -154,6 +154,10 @@ textarea { resize: vertical; line-height: 1.45; }
 .filter.on { background: #fff; color: var(--navy); }
 .filter-row.light .filter { background: var(--blue-soft); color: var(--navy); }
 .filter-row.light .filter.on { background: var(--navy); color: #fff; }
+/* Med mus går det inte att svepa i sidled – låt filtren radbrytas i stället. */
+@media (hover: hover) and (pointer: fine) {
+  .filter-row { flex-wrap: wrap; overflow-x: visible; }
+}
 
 /* ---------- Tränare ---------- */
 .session-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
