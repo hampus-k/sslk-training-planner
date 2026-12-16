@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { parseExercise, parseSession, parseYoutubeId, ValidationError } from '../src/model.js';
+import { parseExercise, parseInstagram, parseSession, parseYoutubeId, ValidationError } from '../src/model.js';
 
 const valid = {
   date: '2026-12-12', start: '09:30', end: '11:30', place: 'Södra berget',
@@ -71,4 +71,24 @@ test('alla banor i data/banor.json är giltiga', () => {
   const { exercises } = JSON.parse(readFileSync(new URL('../../../data/banor.json', import.meta.url), 'utf8'));
   assert.equal(exercises.length, 21);
   for (const e of exercises) assert.deepEqual(parseExercise(e, e.id), e, e.id);
+});
+
+test('Instagram-länkar: inlägg och Reels', () => {
+  assert.equal(parseInstagram('https://www.instagram.com/reel/C5Z8x0yNk1a/?igsh=MWQ1ZGUxMzBkMA=='), 'reel/C5Z8x0yNk1a');
+  assert.equal(parseInstagram('https://instagram.com/reels/C5Z8x0yNk1a'), 'reel/C5Z8x0yNk1a');
+  assert.equal(parseInstagram('https://www.instagram.com/p/C4abcDEF_-1/'), 'p/C4abcDEF_-1');
+  assert.equal(parseInstagram('https://www.instagram.com/skiteamsweden/reel/C5Z8x0yNk1a/'), 'reel/C5Z8x0yNk1a');
+  assert.equal(parseInstagram('https://m.instagram.com/tv/B1234567/'), 'tv/B1234567');
+  assert.equal(parseInstagram('https://www.instagram.com/skiteamsweden/'), null, 'profil, inte inlägg');
+  assert.equal(parseInstagram('https://evil.example/reel/C5Z8x0yNk1a'), null);
+  assert.equal(parseInstagram('javascript:alert(1)'), null);
+
+  const ig = parseExercise({ name: 'Reel', video: 'https://www.instagram.com/reel/C5Z8x0yNk1a/', categories: [] }, 'x');
+  assert.equal(ig.instagram, 'reel/C5Z8x0yNk1a');
+  assert.equal(ig.youtubeId, '');
+  const yt = parseExercise({ name: 'YT', video: 'https://youtu.be/s-AEEhmZBk4', categories: [] }, 'x');
+  assert.equal(yt.youtubeId, 's-AEEhmZBk4');
+  assert.ok(!('instagram' in yt));
+  assert.equal(parseExercise({ name: 'Gammal klient', youtube: 's-AEEhmZBk4', categories: [] }, 'x').youtubeId, 's-AEEhmZBk4');
+  assert.throws(() => parseExercise({ name: 'X', video: 'https://www.instagram.com/skiteamsweden/', categories: [] }, 'x'), /Instagram/);
 });

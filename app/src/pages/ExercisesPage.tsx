@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { IconSearch } from '../components/Icons';
 import { CourseChips, CourseDetails, CourseImage } from '../components/CourseView';
-import { VideoEmbed } from '../components/VideoEmbed';
+import { ExerciseVideo } from '../components/VideoEmbed';
 import { api, emptyCourse, matchesFilter, type ExerciseFilter, type Course, type Exercise, type ExerciseInput } from '../lib/api';
 import { categoryLabel, useCategories } from '../lib/categories';
 import { CategoryChips, CategoryDot } from '../components/CategoryChips';
@@ -89,7 +89,7 @@ export function ExercisesPage() {
       <div className="exercise-grid">
         {visible.map((e) => (
           <article key={e.id} id={`ex-${e.id}`} className={`card exercise${editing !== 'new' && editing?.id === e.id ? ' editing' : ''}`}>
-            {e.kind === 'bana' ? <CourseImage exercise={e} /> : <VideoEmbed youtubeId={e.youtubeId} title={e.name} />}
+            {e.kind === 'bana' ? <CourseImage exercise={e} /> : <ExerciseVideo exercise={e} />}
             <div className="exercise-body">
               {e.kind === 'bana' && <CourseChips exercise={e} />}
               <h3>{e.name}</h3>
@@ -119,7 +119,9 @@ function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | nul
   const [form, setForm] = useState<ExerciseInput>({
     name: exercise && !exercise.needsName ? exercise.name : '',
     kind: exercise?.kind === 'bana' ? 'bana' : 'video',
-    youtube: exercise?.youtubeId ? `https://www.youtube.com/watch?v=${exercise.youtubeId}` : '',
+    video: exercise?.instagram
+      ? `https://www.instagram.com/${exercise.instagram}/`
+      : exercise?.youtubeId ? `https://www.youtube.com/watch?v=${exercise.youtubeId}` : '',
     course: exercise?.course ?? emptyCourse(),
     categories: exercise?.categories ?? [],
     description: exercise?.description ?? '',
@@ -139,7 +141,7 @@ function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | nul
     setBusy(true);
     setError(null);
     try {
-      const body = isBana ? { ...form, youtube: '' } : { ...form, course: undefined };
+      const body = isBana ? { ...form, video: '' } : { ...form, course: undefined };
       if (exercise) await api.updateExercise(exercise.id, body);
       else await api.createExercise(body);
       onSaved();
@@ -174,7 +176,10 @@ function ExerciseForm({ exercise, onClose, onSaved }: { exercise: Exercise | nul
       )}
       <label>Namn<input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
       {!isBana && (
-        <label>YouTube-länk<input required inputMode="url" value={form.youtube} onChange={(e) => setForm({ ...form, youtube: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" /></label>
+        <label>Videolänk (YouTube eller Instagram)
+          <input required inputMode="url" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://www.youtube.com/watch?v=… eller https://www.instagram.com/reel/…" />
+          <span className="hint">Instagram: kopiera länken till inlägget eller Reelen (Dela → Kopiera länk). Kontot måste vara publikt.</span>
+        </label>
       )}
       {isBana && (
         <>

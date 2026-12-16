@@ -23,7 +23,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
     "style-src 'self' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     "img-src 'self' data: https://i.ytimg.com https://cms.kunskapsarenan.se",
-    'frame-src https://www.youtube-nocookie.com',
+    'frame-src https://www.youtube-nocookie.com https://www.instagram.com',
     "connect-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",

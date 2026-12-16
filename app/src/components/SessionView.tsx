@@ -5,7 +5,7 @@ import { ExerciseDescription } from './ExerciseDescription';
 import { longDate } from '../lib/dates';
 import { IconClock, IconMountain } from './Icons';
 import { CourseChips, CourseDetails, CourseImage } from './CourseView';
-import { VideoEmbed } from './VideoEmbed';
+import { ExerciseVideo } from './VideoEmbed';
 
 interface Props {
   session: Session;
@@ -45,7 +45,7 @@ export function SessionView({ session, exercises, isNext }: Props) {
       <div className="exercise-list">
         {items.map(({ se, ex }, i) => (
           <article key={`${ex.id}-${i}`} className="card exercise">
-            {ex.kind === 'bana' ? <CourseImage exercise={ex} /> : <VideoEmbed youtubeId={ex.youtubeId} title={ex.name} />}
+            {ex.kind === 'bana' ? <CourseImage exercise={ex} /> : <ExerciseVideo exercise={ex} />}
             <div className="exercise-body">
               {ex.kind === 'bana' && <CourseChips exercise={ex} />}
               <h3><span className="num">{i + 1}</span>{ex.name}</h3>

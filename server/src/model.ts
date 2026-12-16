@@ -65,8 +65,10 @@ export interface Exercise {
   name: string;
   /** 'video' (standard) eller 'bana' */
   kind?: 'video' | 'bana';
-  /** Tom för banor */
+  /** Tom för banor och Instagram-övningar */
   youtubeId: string;
+  /** Instagram-inlägg eller Reel: "p/KOD", "reel/KOD" eller "tv/KOD" */
+  instagram?: string;
   /** Kategori-id:n */
   categories: string[];
   description: string;
@@ -215,6 +217,31 @@ export function parseYoutubeId(input: string): string | null {
   return id && YT_RE.test(id) ? id : null;
 }
 
+const IG_CODE_RE = /^[A-Za-z0-9_-]{5,40}$/;
+
+/**
+ * Instagram-länk → "reel/KOD", "p/KOD" eller "tv/KOD" (null om det inte är ett inlägg/en Reel).
+ * Klarar instagram.com/reel/KOD, /reels/KOD, /p/KOD, /tv/KOD, med eller utan användarnamn först,
+ * och med ?igsh=… eller annat efter.
+ */
+export function parseInstagram(input: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const host = url.hostname.replace(/^(www|m)\./, '');
+  if (host !== 'instagram.com' && host !== 'instagr.am') return null;
+  const parts = url.pathname.split('/').filter(Boolean);
+  for (let i = 0; i < parts.length - 1; i++) {
+    const type = parts[i] === 'reels' ? 'reel' : parts[i];
+    if ((type === 'p' || type === 'reel' || type === 'tv') && IG_CODE_RE.test(parts[i + 1])) return `${type}/${parts[i + 1]}`;
+  }
+  return null;
+}
+
 // Bilder får bara komma därifrån sidans säkerhetspolicy tillåter dem.
 const IMAGE_RE = /^(https:\/\/cms\.kunskapsarenan\.se\/[A-Za-z0-9._~\/-]+|\/banor\/[a-z0-9-]+\.(svg|png|jpg|webp))$/;
 const SOURCE_RE = /^https:\/\/[^\s"'<>]+$/;
@@ -244,9 +271,15 @@ export function parseExercise(body: unknown, id: string, validCategories: readon
   const b = body as Record<string, unknown>;
   const isCourse = b.kind === 'bana';
   let youtubeId = '';
+  let instagram: string | null = null;
   if (!isCourse) {
-    youtubeId = parseYoutubeId(str(b.youtube ?? b.youtubeId, 'YouTube-länk', 300)) ?? '';
-    if (!youtubeId) throw new ValidationError('Det går inte att läsa ut en YouTube-video ur länken');
+    // Fältet heter video (äldre klienter skickar youtube): en YouTube- eller Instagram-länk.
+    const link = str(b.video ?? b.youtube ?? b.youtubeId, 'Videolänk', 500);
+    youtubeId = parseYoutubeId(link) ?? '';
+    if (!youtubeId) instagram = parseInstagram(link);
+    if (!youtubeId && !instagram) {
+      throw new ValidationError('Länken måste gå till en YouTube-video eller ett Instagram-inlägg/en Reel');
+    }
   }
   const cats = Array.isArray(b.categories) ? [...new Set(b.categories)] : [];
   if (!cats.every((c) => validCategories.includes(c as string))) {
@@ -259,6 +292,7 @@ export function parseExercise(body: unknown, id: string, validCategories: readon
     categories: validCategories.filter((c) => cats.includes(c)),
     description: str(b.description, 'Beskrivning', 1000, false),
   };
+  if (instagram) ex.instagram = instagram;
   if (isCourse) {
     ex.kind = 'bana';
     ex.course = parseCourse(b.course);

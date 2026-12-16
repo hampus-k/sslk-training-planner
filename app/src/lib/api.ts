@@ -41,6 +41,8 @@ export interface Exercise {
   name: string;
   kind?: 'video' | 'bana';
   youtubeId: string;
+  /** Instagram-inlägg eller Reel: "p/KOD", "reel/KOD" eller "tv/KOD" */
+  instagram?: string;
   /** Kategori-id:n */
   categories: string[];
   description: string;
@@ -154,7 +156,8 @@ export const api = {
 export interface ExerciseInput {
   name: string;
   kind: 'video' | 'bana';
-  youtube: string;
+  /** YouTube- eller Instagram-länk */
+  video: string;
   categories: string[];
   description: string;
   course?: Course;

@@ -163,7 +163,7 @@ export function createRouter(): Router {
   r.add('POST', '/api/exercises', async (ctx) => {
     ctx.requireUser();
     const draft = parseExercise(await ctx.body(), 'tmp', ctx.store.categoryIds());
-    const base = slugify(draft.name) || draft.youtubeId.toLowerCase();
+    const base = slugify(draft.name) || (draft.youtubeId || draft.instagram?.split('/')[1] || 'ovning').toLowerCase();
     let id = base;
     for (let n = 2; ctx.store.exercises.get(id); n++) id = `${base}-${n}`;
     const ex = { ...draft, id };
