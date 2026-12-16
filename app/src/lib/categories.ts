@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Category } from './api';
+import { api, CATEGORY_COLORS, type Category } from './api';
 
 // Kategorierna delas mellan alla komponenter och hämtas en gång (eller när admin ändrat dem).
 let current: Category[] = [];
@@ -17,6 +17,13 @@ export function reloadCategories(): Promise<void> {
       loaded = null; // försök igen nästa gång
     });
   return loaded;
+}
+
+/** Kategorins färg (namn i CATEGORY_COLORS); äldre data utan färg får en efter ordningen. */
+export function categoryColor(id: string): string {
+  const i = current.findIndex((c) => c.id === id);
+  if (i < 0) return 'slate';
+  return current[i].color ?? CATEGORY_COLORS[i % CATEGORY_COLORS.length].id;
 }
 
 /** Namnet på en kategori (id:t om den inte finns, t.ex. innan listan hämtats). */

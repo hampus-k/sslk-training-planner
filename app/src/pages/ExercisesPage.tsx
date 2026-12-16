@@ -5,6 +5,8 @@ import { CourseChips, CourseDetails, CourseImage } from '../components/CourseVie
 import { VideoEmbed } from '../components/VideoEmbed';
 import { api, emptyCourse, matchesFilter, type ExerciseFilter, type Course, type Exercise, type ExerciseInput } from '../lib/api';
 import { categoryLabel, useCategories } from '../lib/categories';
+import { CategoryChips, CategoryDot } from '../components/CategoryChips';
+import { ExerciseDescription } from '../components/ExerciseDescription';
 import { useAuth } from '../lib/auth';
 
 /** Övningsbanken. Alla kan titta; tränare kan lägga till och ändra. */
@@ -17,6 +19,30 @@ export function ExercisesPage() {
   const [cat, setCat] = useState<ExerciseFilter>('alla');
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const [fetching, setFetching] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Admin: fyll tomma beskrivningar med videons text från YouTube (befintliga skrivs inte över).
+  const fetchFromYoutube = async () => {
+    if (!confirm('Hämta beskrivningar från YouTube till alla övningar som saknar beskrivning? Befintliga beskrivningar ändras inte.')) return;
+    setFetching(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await api.youtubeDescriptions();
+      setNotice(
+        r.checked === 0
+          ? 'Alla videoövningar har redan en beskrivning.'
+          : `${r.updated.length} av ${r.checked} övningar utan beskrivning fick text från YouTube` +
+              (r.noText ? ` (${r.noText} videor saknar beskrivning på YouTube).` : '.'),
+      );
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFetching(false);
+    }
+  };
   const backTo = useRef<string | null>(null);
 
   // Formuläret ligger överst: flytta dit när man trycker Ändra/Ny övning (märks annars inte på mobilen),
@@ -52,6 +78,7 @@ export function ExercisesPage() {
         <h1 className="page-title">Övningsbank</h1>
         <span className="toolbar-actions">
           {isAdmin && <Link className="btn btn-ghost" to="/ovningar/kategorier">Kategorier</Link>}
+          {isAdmin && <button className="btn btn-ghost" disabled={fetching} onClick={fetchFromYoutube}>{fetching ? 'Hämtar…' : 'Beskrivningar från YouTube'}</button>}
           {isCoach && <button className="btn btn-primary" onClick={() => startEdit('new')}>Ny övning</button>}
         </span>
       </div>
@@ -63,7 +90,7 @@ export function ExercisesPage() {
       <div className="filter-row light">
         {['alla', 'banor', ...categories.map((c) => c.id)].map((c) => (
           <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-            {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : categoryLabel(c)}
+            {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : <><CategoryDot id={c} />{categoryLabel(c)}</>}
           </button>
         ))}
       </div>
@@ -82,6 +109,7 @@ export function ExercisesPage() {
         </div>
       )}
 
+      {notice && <p className="notice">{notice}</p>}
       {error && <p className="alert">{error}</p>}
       {!list && !error && <p className="muted">Hämtar övningar…</p>}
       <div className="exercise-grid">
@@ -91,8 +119,8 @@ export function ExercisesPage() {
             <div className="exercise-body">
               {e.kind === 'bana' && <CourseChips exercise={e} />}
               <h3>{e.name}</h3>
-              <p className="muted small">{e.categories.map(categoryLabel).join(' · ')}</p>
-              {e.description && <p className="prewrap">{e.description}</p>}
+              <CategoryChips ids={e.categories} />
+              {e.kind === 'bana' ? e.description && <p className="prewrap">{e.description}</p> : <ExerciseDescription text={e.description} />}
               {e.kind === 'bana' && (
                 <details className="course-more">
                   <summary>Så gör du</summary>

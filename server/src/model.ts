@@ -8,15 +8,31 @@ export interface Category {
   id: string;
   label: string;
   order: number;
+  /** Färg ur CATEGORY_COLORS (saknas i äldre data: appen väljer efter ordning) */
+  color?: string;
+}
+
+/** Färgerna kategorierna kan ha (appen har motsvarande nyanser). */
+export const CATEGORY_COLORS = ['blue', 'green', 'amber', 'purple', 'rose', 'teal', 'orange', 'slate'] as const;
+
+export function parseCategoryColor(v: unknown): string {
+  if (!(CATEGORY_COLORS as readonly unknown[]).includes(v)) throw new ValidationError('Okänd färg');
+  return v as string;
+}
+
+/** Första färgen som ingen kategori har, annars nästa i tur. */
+export function nextCategoryColor(existing: Category[]): string {
+  const used = new Set(existing.map((c) => c.color));
+  return CATEGORY_COLORS.find((c) => !used.has(c)) ?? CATEGORY_COLORS[existing.length % CATEGORY_COLORS.length];
 }
 
 /** Kategorierna som finns från början (skapas en gång i varje databas). */
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'fram-bak', label: 'Fram–bak', order: 1 },
-  { id: 'sida-sida', label: 'Sida–sida', order: 2 },
-  { id: 'upp-ned', label: 'Upp–ned', order: 3 },
-  { id: 'rotation', label: 'Rotation', order: 4 },
-  { id: 'inspiration', label: 'Inspiration', order: 5 },
+  { id: 'fram-bak', label: 'Fram–bak', order: 1, color: 'blue' },
+  { id: 'sida-sida', label: 'Sida–sida', order: 2, color: 'green' },
+  { id: 'upp-ned', label: 'Upp–ned', order: 3, color: 'amber' },
+  { id: 'rotation', label: 'Rotation', order: 4, color: 'purple' },
+  { id: 'inspiration', label: 'Inspiration', order: 5, color: 'rose' },
 ];
 const DEFAULT_IDS = DEFAULT_CATEGORIES.map((c) => c.id);
 /** Filternamn i appen som inte får användas som kategori-id. */

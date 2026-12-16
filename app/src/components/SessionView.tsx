@@ -1,5 +1,7 @@
 import type { Exercise, Session } from '../lib/api';
-import { categoryLabel, useCategories } from '../lib/categories';
+import { categoryColor, categoryLabel, useCategories } from '../lib/categories';
+import { CategoryChips } from './CategoryChips';
+import { ExerciseDescription } from './ExerciseDescription';
 import { longDate } from '../lib/dates';
 import { IconClock, IconMountain } from './Icons';
 import { CourseChips, CourseDetails, CourseImage } from './CourseView';
@@ -25,7 +27,7 @@ export function SessionView({ session, exercises, isNext }: Props) {
           {isNext && <span className="chip chip-red">NÄSTA PASS</span>}
           {!session.published && <span className="chip chip-grey">UTKAST</span>}
           {focus.map((c) => (
-            <span key={c} className="chip chip-blue">{categoryLabel(c)}</span>
+            <span key={c} className={`chip cat-chip cat-${categoryColor(c)}`}>{categoryLabel(c)}</span>
           ))}
           {session.groups.map((g) => (
             <span key={g} className="chip chip-outline">{g}</span>
@@ -47,7 +49,9 @@ export function SessionView({ session, exercises, isNext }: Props) {
             <div className="exercise-body">
               {ex.kind === 'bana' && <CourseChips exercise={ex} />}
               <h3><span className="num">{i + 1}</span>{ex.name}</h3>
+              {ex.kind !== 'bana' && <CategoryChips ids={ex.categories} small />}
               {se.text && <p className="prewrap coach-text">{se.text}</p>}
+              {ex.kind !== 'bana' && <ExerciseDescription text={ex.description} />}
               {ex.kind === 'bana' && <CourseDetails exercise={ex} />}
             </div>
           </article>

@@ -6,7 +6,20 @@ export interface Category {
   id: string;
   label: string;
   order: number;
+  color?: string;
 }
+
+/** Kategorifärgerna (namn → CSS-klassen cat-<namn>), i den ordning nya kategorier får dem. */
+export const CATEGORY_COLORS = [
+  { id: 'blue', label: 'Blå' },
+  { id: 'green', label: 'Grön' },
+  { id: 'amber', label: 'Gul' },
+  { id: 'purple', label: 'Lila' },
+  { id: 'rose', label: 'Rosa' },
+  { id: 'teal', label: 'Turkos' },
+  { id: 'orange', label: 'Orange' },
+  { id: 'slate', label: 'Grå' },
+] as const;
 
 /** Metodisk bana: uppställning och instruktioner i stället för video. */
 export interface Course {
@@ -112,9 +125,11 @@ export const api = {
   createExercise: (e: ExerciseInput) => request<Exercise>('POST', '/api/exercises', e),
   updateExercise: (id: string, e: ExerciseInput) => request<Exercise>('PUT', `/api/exercises/${encodeURIComponent(id)}`, e),
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
+  youtubeDescriptions: () =>
+    request<{ checked: number; updated: string[]; noText: number }>('POST', '/api/exercises/youtube-descriptions', {}),
   categories: () => request<Category[]>('GET', '/api/categories'),
   createCategory: (label: string) => request<Category>('POST', '/api/categories', { label }),
-  renameCategory: (id: string, label: string) => request<Category>('PUT', `/api/categories/${encodeURIComponent(id)}`, { label }),
+  updateCategory: (id: string, c: { label?: string; color?: string }) => request<Category>('PUT', `/api/categories/${encodeURIComponent(id)}`, c),
   orderCategories: (ids: string[]) => request<Category[]>('PUT', '/api/categories', { ids }),
   deleteCategory: (id: string) => request<void>('DELETE', `/api/categories/${encodeURIComponent(id)}`),
   templates: () => request<Template[]>('GET', '/api/templates'),

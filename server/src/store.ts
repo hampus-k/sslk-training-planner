@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { User } from './auth.js';
-import { DEFAULT_CATEGORIES, type Category, type Exercise, type Session, type Template } from './model.js';
+import { DEFAULT_CATEGORIES, nextCategoryColor, type Category, type Exercise, type Session, type Template } from './model.js';
 import type { Rider, Video } from './riders.js';
 
 type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video' | 'category';
@@ -94,6 +94,19 @@ export class Store {
     if (!this.meta.get('kategorier-v1')) {
       for (const c of DEFAULT_CATEGORIES) if (!this.categories.get(c.id)) this.categories.put(c);
       this.meta.put({ id: 'kategorier-v1', at: new Date().toISOString() });
+    }
+    // Kategorier från före färgerna får standardfärg (eller nästa lediga).
+    if (!this.meta.get('kategorifarger-v1')) {
+      const list = this.categories.list().sort((a, b) => a.order - b.order);
+      const done: Category[] = list.filter((c) => c.color);
+      for (const c of list) {
+        if (c.color) continue;
+        const color = DEFAULT_CATEGORIES.find((d) => d.id === c.id)?.color ?? nextCategoryColor(done);
+        const updated = { ...c, color };
+        this.categories.put(updated);
+        done.push(updated);
+      }
+      this.meta.put({ id: 'kategorifarger-v1', at: new Date().toISOString() });
     }
   }
 

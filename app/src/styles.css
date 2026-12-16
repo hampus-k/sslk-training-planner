@@ -252,7 +252,7 @@ textarea { resize: vertical; line-height: 1.45; }
 /* Kategorier (admin) */
 .category-rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .category-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; }
-.category-name { font-weight: 600; }
+.category-name { font-size: 14px; padding: 4px 10px; }
 .category-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 /* Övningsformuläret: hamna under sidhuvudet när man scrollar dit; markera övningen som ändras */
 .scroll-target { scroll-margin-top: 12px; }
@@ -278,3 +278,37 @@ textarea { resize: vertical; line-height: 1.45; }
 .cs-season { font-weight: 500; color: var(--muted-2); font-size: 13px; margin-left: 4px; }
 .cs-season-pick { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
 .cs-season-pick select { width: auto; }
+
+/* Kategorifärger: mjuk bakgrund + mörk text (läsbart), starkare ton för prickar */
+.cat-blue   { --cat-bg: #dbe8f6; --cat-fg: #163e6b; --cat-dot: #2f6db3; }
+.cat-green  { --cat-bg: #d9efe1; --cat-fg: #1b5a34; --cat-dot: #2e8b57; }
+.cat-amber  { --cat-bg: #fbecc6; --cat-fg: #6e4400; --cat-dot: #d99a00; }
+.cat-purple { --cat-bg: #ebe3f6; --cat-fg: #4b2a7b; --cat-dot: #7b4fbf; }
+.cat-rose   { --cat-bg: #f9dfe4; --cat-fg: #8a0f2a; --cat-dot: #d23a5a; }
+.cat-teal   { --cat-bg: #d5eef0; --cat-fg: #0f5257; --cat-dot: #1f8a92; }
+.cat-orange { --cat-bg: #fde4d4; --cat-fg: #833508; --cat-dot: #e06a1b; }
+.cat-slate  { --cat-bg: #e4e8ed; --cat-fg: #33414f; --cat-dot: #6b7a8c; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.cat-chip { background: var(--cat-bg); color: var(--cat-fg); font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 8px; line-height: 1.3; }
+.cat-chips.small { gap: 4px; margin: 2px 0; }
+.cat-chips.small .cat-chip { font-size: 11px; padding: 2px 6px; }
+.cat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--cat-dot); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+.pick-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.pick-already { font-size: 11px; color: var(--muted-2); }
+
+/* Utfällbar beskrivning */
+.ex-desc { margin-top: 4px; }
+.ex-desc-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px 4px 8px; border: 0; border-radius: 16px; background: var(--blue-soft); color: var(--navy); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ex-desc-toggle:hover { background: #d3e1ef; }
+.ex-desc-chevron { transition: transform 0.2s ease; }
+.ex-desc.open .ex-desc-chevron { transform: rotate(180deg); }
+.ex-desc-panel { margin-top: 8px; padding: 10px 12px; background: #f6f9fc; border-left: 3px solid var(--navy); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.5; animation: ex-desc-in 0.18s ease-out; }
+.ex-desc-panel p { margin: 0; }
+@keyframes ex-desc-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ex-desc-panel { animation: none; } .ex-desc-chevron { transition: none; } }
+.pick-text .ex-desc-toggle { min-height: 28px; font-size: 12px; padding: 2px 10px 2px 6px; }
+
+/* Färgval på kategorisidan */
+.color-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.color-pick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: var(--cat-dot); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; min-height: 0; }
+.color-pick[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--navy); }

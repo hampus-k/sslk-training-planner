@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { LoginForm } from '../components/LoginForm';
-import { api, type Category } from '../lib/api';
+import { api, CATEGORY_COLORS, type Category } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { reloadCategories, useCategories } from '../lib/categories';
+import { categoryColor, reloadCategories, useCategories } from '../lib/categories';
 
 /** Admin lägger till, byter namn på, sorterar och tar bort övningskategorier. */
 export function CategoriesPage() {
@@ -43,7 +43,7 @@ export function CategoriesPage() {
 
   const rename = (c: Category) => {
     const l = prompt('Nytt namn på kategorin:', c.label)?.trim();
-    if (l && l !== c.label) run(() => api.renameCategory(c.id, l), `${c.label} heter nu ${l}.`);
+    if (l && l !== c.label) run(() => api.updateCategory(c.id, { label: l }), `${c.label} heter nu ${l}.`);
   };
 
   const move = (i: number, d: -1 | 1) => {
@@ -85,7 +85,21 @@ export function CategoriesPage() {
       <ul className="category-rows">
         {list.map((c, i) => (
           <li key={c.id} className="card category-row">
-            <span className="category-name">{c.label}</span>
+            <span className={`cat-chip cat-${categoryColor(c.id)} category-name`}>{c.label}</span>
+            <span className="color-picks" role="group" aria-label={`Färg för ${c.label}`}>
+              {CATEGORY_COLORS.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  className={`color-pick cat-${col.id}`}
+                  title={col.label}
+                  aria-label={col.label}
+                  aria-pressed={categoryColor(c.id) === col.id}
+                  disabled={busy}
+                  onClick={() => run(() => api.updateCategory(c.id, { color: col.id }), `${c.label} är nu ${col.label.toLowerCase()}.`)}
+                />
+              ))}
+            </span>
             <span className="category-actions">
               <button className="btn btn-ghost btn-small" aria-label={`Flytta ${c.label} upp`} disabled={busy || i === 0} onClick={() => move(i, -1)}>↑</button>
               <button className="btn btn-ghost btn-small" aria-label={`Flytta ${c.label} ned`} disabled={busy || i === list.length - 1} onClick={() => move(i, 1)}>↓</button>

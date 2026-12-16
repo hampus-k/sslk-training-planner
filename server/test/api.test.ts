@@ -179,7 +179,7 @@ test('kategorier: standard finns, admin lägger till, byter namn, sorterar och t
   assert.equal((await call('POST', '/api/categories', { label: '' }, admin)).status, 400);
   const teknik = await call('POST', '/api/categories', { label: 'Teknik' }, admin);
   assert.equal(teknik.status, 201);
-  assert.deepEqual(teknik.body, { id: 'teknik', label: 'Teknik', order: 6 });
+  assert.deepEqual(teknik.body, { id: 'teknik', label: 'Teknik', order: 6, color: 'teal' });
   assert.equal((await call('POST', '/api/categories', { label: 'teknik' }, admin)).status, 409);
   assert.equal((await call('POST', '/api/categories', { label: 'Alla' }, admin)).body.id, 'alla-2', 'filternamn används inte som id');
 
@@ -227,4 +227,49 @@ test('tävlingslik bana i procent syns bara för tränare', async () => {
   assert.ok(!('competitionPct' in pub));
   await call('DELETE', `/api/sessions/${s.body.id}`, undefined, admin);
   await call('DELETE', `/api/sessions/${empty.body.id}`, undefined, admin);
+});
+
+test('kategorier har färger; admin kan byta färg', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  const cats = (await call('GET', '/api/categories')).body;
+  const colorOf = Object.fromEntries(cats.map((c: { id: string; color: string }) => [c.id, c.color]));
+  assert.deepEqual(colorOf, { 'fram-bak': 'blue', 'sida-sida': 'green', 'upp-ned': 'amber', rotation: 'purple', inspiration: 'rose' });
+  const ny = await call('POST', '/api/categories', { label: 'Färgtest' }, admin);
+  assert.equal(ny.body.color, 'teal', 'första lediga färgen');
+  assert.equal((await call('PUT', '/api/categories/fargtest', { color: 'rosa' }, admin)).status, 400);
+  const c = await call('PUT', '/api/categories/fargtest', { color: 'orange' }, admin);
+  assert.deepEqual([c.body.label, c.body.color], ['Färgtest', 'orange']);
+  assert.equal((await call('PUT', '/api/categories/fargtest', { label: 'Färgtest 2' }, admin)).body.color, 'orange', 'namnbyte behåller färgen');
+  await call('DELETE', '/api/categories/fargtest', undefined, admin);
+});
+
+test('YouTube-beskrivningar: kräver admin och nyckel', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  assert.equal((await call('POST', '/api/exercises/youtube-descriptions')).status, 401);
+  delete process.env.YOUTUBE_API_KEY;
+  const r = await call('POST', '/api/exercises/youtube-descriptions', {}, admin);
+  assert.equal(r.status, 503);
+  assert.match(r.body.error, /YOUTUBE_API_KEY/);
+});
+
+test('äldre kategorier utan färg får färg vid start', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'sslk-'));
+  try {
+    const file = join(dir, 'db.sqlite');
+    const first = new Store(file);
+    // Som en databas från före färgerna
+    first.categories.put({ id: 'fram-bak', label: 'Fram–bak', order: 1 });
+    first.categories.put({ id: 'egen', label: 'Egen', order: 9 });
+    first.db.exec("DELETE FROM docs WHERE kind = 'meta' AND id = 'kategorifarger-v1'");
+    first.close();
+    const again = new Store(file);
+    assert.equal(again.categories.get('fram-bak')?.color, 'blue');
+    assert.equal(again.categories.get('egen')?.color, 'teal');
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

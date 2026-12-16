@@ -15,7 +15,8 @@ import {
 } from './auth.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
-import { byOrder, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
+import { cleanDescription, fetchDescriptions } from './youtube.js';
+import { byOrder, nextCategoryColor, parseCategoryColor, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
 const publicUser = (u: User) => ({ username: u.username, role: u.role, groups: u.groups ?? [], createdAt: u.createdAt });
@@ -171,6 +172,33 @@ export function createRouter(): Router {
     return { status: 201, body: ex };
   });
 
+  // POST /api/exercises/youtube-descriptions – admin: fyll tomma beskrivningar med texten från YouTube.
+  // Befintliga beskrivningar skrivs aldrig över.
+  r.add('POST', '/api/exercises/youtube-descriptions', async (ctx) => {
+    ctx.requireAdmin();
+    const key = process.env.YOUTUBE_API_KEY;
+    if (!key) throw new HttpError(503, 'YouTube-nyckel saknas: lägg till inställningen YOUTUBE_API_KEY i Azure');
+    const targets = ctx.store.exercises.list().filter((e) => e.kind !== 'bana' && e.youtubeId && !e.description.trim());
+    let found: Map<string, string>;
+    try {
+      found = await fetchDescriptions([...new Set(targets.map((e) => e.youtubeId))], key);
+    } catch (e) {
+      throw new HttpError(502, (e as Error).message);
+    }
+    const updated: string[] = [];
+    let noText = 0;
+    for (const e of targets) {
+      const text = cleanDescription(found.get(e.youtubeId) ?? '');
+      if (!text) {
+        noText++;
+        continue;
+      }
+      ctx.store.exercises.put({ ...e, description: text });
+      updated.push(e.name);
+    }
+    return { body: { checked: targets.length, updated, noText } };
+  });
+
   r.add('PUT', '/api/exercises/{id}', async (ctx) => {
     ctx.requireUser();
     const id = ctx.params.id;
@@ -205,7 +233,7 @@ export function createRouter(): Router {
     const base = slugify(label) || 'kategori';
     let id = base;
     for (let n = 2; ctx.store.categories.get(id) || RESERVED_CATEGORY_IDS.includes(id); n++) id = `${base}-${n}`;
-    const c = { id, label, order: Math.max(0, ...all.map((x) => x.order)) + 1 };
+    const c = { id, label, order: Math.max(0, ...all.map((x) => x.order)) + 1, color: nextCategoryColor(all) };
     ctx.store.categories.put(c);
     return { status: 201, body: c };
   });
@@ -226,11 +254,14 @@ export function createRouter(): Router {
     ctx.requireAdmin();
     const old = isValidId(ctx.params.id) ? ctx.store.categories.get(ctx.params.id) : null;
     if (!old) throw notFound('Kategorin');
-    const label = parseCategoryLabel(await ctx.body());
+    // { label } och/eller { color }
+    const b = await ctx.body();
+    const label = b.label === undefined ? old.label : parseCategoryLabel(b);
+    const color = b.color === undefined ? old.color : parseCategoryColor(b.color);
     if (ctx.store.categories.list().some((c) => c.id !== old.id && c.label.toLowerCase() === label.toLowerCase())) {
       throw new HttpError(409, `Kategorin ${label} finns redan`);
     }
-    const c = { ...old, label };
+    const c = { ...old, label, color };
     ctx.store.categories.put(c);
     return { body: c };
   });

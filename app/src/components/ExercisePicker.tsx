@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { matchesFilter, type Exercise, type ExerciseFilter } from '../lib/api';
 import { categoryLabel, useCategories } from '../lib/categories';
+import { CategoryChips, CategoryDot } from './CategoryChips';
+import { ExerciseDescription } from './ExerciseDescription';
 import { IconSearch } from './Icons';
 import { Thumb } from './VideoEmbed';
 
@@ -50,7 +52,7 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
         <div className="filter-row">
           {['alla', 'banor', ...categories.map((c) => c.id)].map((c) => (
             <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-              {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : categoryLabel(c)}
+              {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : <><CategoryDot id={c} />{categoryLabel(c)}</>}
             </button>
           ))}
         </div>
@@ -63,9 +65,11 @@ export function ExercisePicker({ exercises, alreadySelected, onDone, onCancel }:
             <span className="pick-text">
               <span className="pick-name">{e.name}</span>
               <span className="pick-cats">
-                {e.kind === 'bana' && `Metodisk bana · ${e.course?.age ?? ''} · `}{e.categories.map(categoryLabel).join(' · ') || 'Ingen kategori'}
-                {alreadySelected.includes(e.id) && ' · redan i passet'}
+                {e.kind === 'bana' ? `Metodisk bana · ${e.course?.age ?? ''}` : <CategoryChips ids={e.categories} small />}
+                {e.kind !== 'bana' && e.categories.length === 0 && 'Ingen kategori'}
+                {alreadySelected.includes(e.id) && <span className="pick-already">redan i passet</span>}
               </span>
+              {e.kind !== 'bana' && <ExerciseDescription text={e.description} />}
             </span>
             <input type="checkbox" checked={picked.includes(e.id)} onChange={() => toggle(e.id)} />
           </label>
