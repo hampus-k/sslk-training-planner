@@ -125,8 +125,6 @@ export const api = {
   createExercise: (e: ExerciseInput) => request<Exercise>('POST', '/api/exercises', e),
   updateExercise: (id: string, e: ExerciseInput) => request<Exercise>('PUT', `/api/exercises/${encodeURIComponent(id)}`, e),
   deleteExercise: (id: string) => request<void>('DELETE', `/api/exercises/${encodeURIComponent(id)}`),
-  youtubeDescriptions: () =>
-    request<{ checked: number; updated: string[]; noText: number }>('POST', '/api/exercises/youtube-descriptions', {}),
   categories: () => request<Category[]>('GET', '/api/categories'),
   createCategory: (label: string) => request<Category>('POST', '/api/categories', { label }),
   updateCategory: (id: string, c: { label?: string; color?: string }) => request<Category>('PUT', `/api/categories/${encodeURIComponent(id)}`, c),

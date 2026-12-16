@@ -15,7 +15,6 @@ import {
 } from './auth.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
-import { cleanDescription, fetchDescriptions } from './youtube.js';
 import { byOrder, nextCategoryColor, parseCategoryColor, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
 
 const byDate = (a: Session, b: Session) => (a.date + a.start).localeCompare(b.date + b.start);
@@ -170,33 +169,6 @@ export function createRouter(): Router {
     const ex = { ...draft, id };
     ctx.store.exercises.put(ex);
     return { status: 201, body: ex };
-  });
-
-  // POST /api/exercises/youtube-descriptions – admin: fyll tomma beskrivningar med texten från YouTube.
-  // Befintliga beskrivningar skrivs aldrig över.
-  r.add('POST', '/api/exercises/youtube-descriptions', async (ctx) => {
-    ctx.requireAdmin();
-    const key = process.env.YOUTUBE_API_KEY;
-    if (!key) throw new HttpError(503, 'YouTube-nyckel saknas: lägg till inställningen YOUTUBE_API_KEY i Azure');
-    const targets = ctx.store.exercises.list().filter((e) => e.kind !== 'bana' && e.youtubeId && !e.description.trim());
-    let found: Map<string, string>;
-    try {
-      found = await fetchDescriptions([...new Set(targets.map((e) => e.youtubeId))], key);
-    } catch (e) {
-      throw new HttpError(502, (e as Error).message);
-    }
-    const updated: string[] = [];
-    let noText = 0;
-    for (const e of targets) {
-      const text = cleanDescription(found.get(e.youtubeId) ?? '');
-      if (!text) {
-        noText++;
-        continue;
-      }
-      ctx.store.exercises.put({ ...e, description: text });
-      updated.push(e.name);
-    }
-    return { body: { checked: targets.length, updated, noText } };
   });
 
   r.add('PUT', '/api/exercises/{id}', async (ctx) => {

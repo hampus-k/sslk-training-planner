@@ -5,7 +5,7 @@ Träningsplanering för Sundsvalls slalomklubb, U8–U16.
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
   Gruppadresser som `/u10`, `/u12`, `/u14` och `/u16` visar bara den gruppens pass (utan gruppväljare) – bra att dela med åkarna.
 - **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, kort beskrivning och övningar ur övningsbanken, med en egen text per övning. Pass kan sparas som utkast eller publiceras.
-- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare och admins en eller flera grupper (sidan *Användare*), samt skapa, ändra och ta bort passmallar (sidan *Mallar*, eller *Spara som mall* i passredigeraren). Admin hanterar också övningarnas kategorier (*Övningar → Kategorier*): lägga till, byta namn, sortera och ta bort. Tas en kategori bort försvinner den från övningarna, men övningarna finns kvar. Varje kategori har en färg som admin kan byta. Admin kan också fylla tomma övningsbeskrivningar med texten från YouTube-videon (*Beskrivningar från YouTube*, kräver `YOUTUBE_API_KEY`); befintliga beskrivningar skrivs aldrig över.
+- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare och admins en eller flera grupper (sidan *Användare*), samt skapa, ändra och ta bort passmallar (sidan *Mallar*, eller *Spara som mall* i passredigeraren). Admin hanterar också övningarnas kategorier (*Övningar → Kategorier*): lägga till, byta namn, sortera och ta bort. Tas en kategori bort försvinner den från övningarna, men övningarna finns kvar. Varje kategori har en färg som admin kan byta.
 
 Övningsbanken innehåller både videoövningar och Svenska Skidförbundets 21 **metodiska banor** ur
 Ledarguiden (filtret *Metodiska banor*). En bana visar skiss, ålder, nivå, fokus, hur banan sätts, uppgift,
@@ -78,7 +78,6 @@ SCM Basic Auth Publishing Credentials *På* (behövs för GitHub Actions). Kör 
 |---|---|
 | `ADMIN_USERNAME` | första admins användarnamn, t.ex. `hampus` |
 | `ADMIN_PASSWORD` | första admins lösenord (används bara när det inte finns några användare) |
-| `YOUTUBE_API_KEY` | valfri: nyckel till YouTube Data API v3, för admin-knappen *Beskrivningar från YouTube* under Övningar |
 | `SESSION_SECRET` | minst 16 slumpmässiga tecken. Byts den loggas alla ut. |
 | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false` (paketet är färdigbyggt) |
 | `WEBSITE_NODE_DEFAULT_VERSION` | `~24` |

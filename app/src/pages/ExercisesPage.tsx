@@ -19,30 +19,6 @@ export function ExercisesPage() {
   const [cat, setCat] = useState<ExerciseFilter>('alla');
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
-  const [fetching, setFetching] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  // Admin: fyll tomma beskrivningar med videons text från YouTube (befintliga skrivs inte över).
-  const fetchFromYoutube = async () => {
-    if (!confirm('Hämta beskrivningar från YouTube till alla övningar som saknar beskrivning? Befintliga beskrivningar ändras inte.')) return;
-    setFetching(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const r = await api.youtubeDescriptions();
-      setNotice(
-        r.checked === 0
-          ? 'Alla videoövningar har redan en beskrivning.'
-          : `${r.updated.length} av ${r.checked} övningar utan beskrivning fick text från YouTube` +
-              (r.noText ? ` (${r.noText} videor saknar beskrivning på YouTube).` : '.'),
-      );
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setFetching(false);
-    }
-  };
   const backTo = useRef<string | null>(null);
 
   // Formuläret ligger överst: flytta dit när man trycker Ändra/Ny övning (märks annars inte på mobilen),
@@ -78,7 +54,6 @@ export function ExercisesPage() {
         <h1 className="page-title">Övningsbank</h1>
         <span className="toolbar-actions">
           {isAdmin && <Link className="btn btn-ghost" to="/ovningar/kategorier">Kategorier</Link>}
-          {isAdmin && <button className="btn btn-ghost" disabled={fetching} onClick={fetchFromYoutube}>{fetching ? 'Hämtar…' : 'Beskrivningar från YouTube'}</button>}
           {isCoach && <button className="btn btn-primary" onClick={() => startEdit('new')}>Ny övning</button>}
         </span>
       </div>
@@ -109,7 +84,6 @@ export function ExercisesPage() {
         </div>
       )}
 
-      {notice && <p className="notice">{notice}</p>}
       {error && <p className="alert">{error}</p>}
       {!list && !error && <p className="muted">Hämtar övningar…</p>}
       <div className="exercise-grid">

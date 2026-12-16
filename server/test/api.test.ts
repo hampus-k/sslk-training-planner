@@ -243,15 +243,6 @@ test('kategorier har färger; admin kan byta färg', async () => {
   await call('DELETE', '/api/categories/fargtest', undefined, admin);
 });
 
-test('YouTube-beskrivningar: kräver admin och nyckel', async () => {
-  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
-  assert.equal((await call('POST', '/api/exercises/youtube-descriptions')).status, 401);
-  delete process.env.YOUTUBE_API_KEY;
-  const r = await call('POST', '/api/exercises/youtube-descriptions', {}, admin);
-  assert.equal(r.status, 503);
-  assert.match(r.body.error, /YOUTUBE_API_KEY/);
-});
-
 test('äldre kategorier utan färg får färg vid start', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
