@@ -81,6 +81,9 @@ test('Instagram-länkar: inlägg och Reels', () => {
   assert.equal(parseInstagram('https://m.instagram.com/tv/B1234567/'), 'tv/B1234567');
   assert.equal(parseInstagram('https://www.instagram.com/skiteamsweden/'), null, 'profil, inte inlägg');
   assert.equal(parseInstagram('https://evil.example/reel/C5Z8x0yNk1a'), null);
+  assert.equal(parseInstagram('instagram.com/p/DfMyibmNStB/'), 'p/DfMyibmNStB', 'utan https://');
+  assert.equal(parseInstagram('www.instagram.com/reel/DfMyibmNStB'), 'reel/DfMyibmNStB');
+  assert.throws(() => parseExercise({ name: 'Gammal flik', youtube: 'https://www.instagram.com/p/DfMyibmNStB/', categories: [] }, 'x'), /Ladda om/);
   assert.equal(parseInstagram('javascript:alert(1)'), null);
 
   const ig = parseExercise({ name: 'Reel', video: 'https://www.instagram.com/reel/C5Z8x0yNk1a/', categories: [] }, 'x');

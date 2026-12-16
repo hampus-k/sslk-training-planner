@@ -226,8 +226,10 @@ const IG_CODE_RE = /^[A-Za-z0-9_-]{5,40}$/;
  */
 export function parseInstagram(input: string): string | null {
   let url: URL;
+  const s = input.trim();
   try {
-    url = new URL(input.trim());
+    // Länkar som klistrats in utan https:// (instagram.com/p/…)
+    url = new URL(/^[a-z]+:/i.test(s) ? s : `https://${s}`);
   } catch {
     return null;
   }
@@ -279,6 +281,10 @@ export function parseExercise(body: unknown, id: string, validCategories: readon
     if (!youtubeId) instagram = parseInstagram(link);
     if (!youtubeId && !instagram) {
       throw new ValidationError('Länken måste gå till en YouTube-video eller ett Instagram-inlägg/en Reel');
+    }
+    // En flik med appen från före Instagram-stödet skickar fältet youtube och kan inte visa Instagram.
+    if (instagram && b.video === undefined) {
+      throw new ValidationError('Ladda om sidan (Ctrl+F5 på datorn, dra ned på mobilen) för att kunna lägga in Instagram-länkar');
     }
   }
   const cats = Array.isArray(b.categories) ? [...new Set(b.categories)] : [];
