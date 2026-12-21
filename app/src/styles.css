@@ -248,6 +248,21 @@ textarea { resize: vertical; line-height: 1.45; }
 .user-name { font-weight: 600; }
 .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .user-groups { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Sidan Användare: kompakt lista med sök och filter */
+.ul-filters { display: flex; flex-direction: column; gap: 8px; }
+.ul-count { margin: 0; }
+.ul-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ul-item { overflow: hidden; }
+.ul-item.open { outline: 2px solid var(--navy); }
+.ul-head { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ul-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-head .chip { flex: none; }
+.ul-groups { flex: 1; text-align: right; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.ul-chev { flex: none; color: var(--muted-2); }
+.ul-edit { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ul-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.ul-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.ul-submit { flex: 1; }
 .warn-text { color: #8a0b20; font-size: 0.85rem; }
 .editor-fieldset { display: contents; }
 .toggle:disabled { opacity: 0.45; cursor: not-allowed; }

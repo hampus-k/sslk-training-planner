@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { IconSearch } from '../components/Icons';
 import { LoginForm } from '../components/LoginForm';
 import { api, GROUPS, type Group, type Role, type UserInfo } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { matchesUser } from '../lib/users';
 
 const roleLabel = (r: Role) => (r === 'admin' ? 'Admin' : r === 'gruppadmin' ? 'Gruppadmin' : 'Tränare');
 const ROLE_OPTIONS: Role[] = ['tranare', 'gruppadmin', 'admin'];
@@ -28,6 +30,11 @@ export function UsersPage() {
   const [list, setList] = useState<UserInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<Role | null>(null);
+  const [groupFilter, setGroupFilter] = useState<Group[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
   const load = () => api.users().then(setList).catch((e: Error) => setError(e.message));
   useEffect(() => {
@@ -38,6 +45,9 @@ export function UsersPage() {
   if (!auth.user) return <LoginForm />;
   if (!auth.canManageUsers) return <main className="page narrow"><p className="alert">Endast admin och gruppadmin kan hantera användare.</p></main>;
   const { isAdmin, myGroups } = auth;
+  // Gruppadmin börjar med sina egna grupper valda i filtret; admin ser alla.
+  const groups = groupFilter ?? (isAdmin ? [] : myGroups);
+  const shown = list?.filter((u) => matchesUser(u, { query, role: roleFilter, groups })) ?? [];
   // Gruppadmin: får helt hantera tränare som bara har hens grupper, och ändra hens grupper hos alla tränare.
   const fullyManages = (u: UserInfo) =>
     isAdmin || (u.role === 'tranare' && u.groups.length > 0 && u.groups.every((g) => myGroups.includes(g)));
@@ -88,6 +98,8 @@ export function UsersPage() {
       <div className="toolbar">
         <Link to="/tranare" className="btn btn-ghost btn-small">← Pass</Link>
         <h1 className="page-title">Användare</h1>
+        <span className="spacer" />
+        {!showForm && <button className="btn btn-primary btn-small" onClick={() => setShowForm(true)}>+ Ny</button>}
       </div>
 
       {!isAdmin && (
@@ -96,52 +108,102 @@ export function UsersPage() {
           (det sista bara för tränare som enbart har dina grupper).
         </p>
       )}
-      <NewUserForm isAdmin={isAdmin} allowedGroups={isAdmin ? [...GROUPS] : myGroups} onCreate={(u) => run(() => api.createUser(u), `${u.username} är tillagd. Skicka användarnamn och lösenord till hen.`)} />
+      {showForm && (
+        <NewUserForm
+          isAdmin={isAdmin}
+          allowedGroups={isAdmin ? [...GROUPS] : myGroups}
+          onCancel={() => setShowForm(false)}
+          onCreate={async (u) => {
+            const ok = await run(() => api.createUser(u), `${u.username} är tillagd. Skicka användarnamn och lösenord till hen.`);
+            if (ok) setShowForm(false);
+            return ok;
+          }}
+        />
+      )}
 
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="alert">{error}</p>}
-      {!list && !error && <p className="muted">Hämtar användare…</p>}
 
-      <ul className="user-rows">
-        {list?.map((u) => {
+      <label className="search search-light">
+        <span className="sr-only">Sök användare</span>
+        <IconSearch />
+        <input type="search" placeholder="Sök namn…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <div className="ul-filters">
+        <div className="filter-row light" role="group" aria-label="Roll">
+          {([null, ...ROLE_OPTIONS] as (Role | null)[]).map((r) => (
+            <button key={r ?? 'alla'} type="button" className={`filter${roleFilter === r ? ' on' : ''}`} aria-pressed={roleFilter === r} onClick={() => setRoleFilter(r)}>
+              {r ? roleLabel(r) : 'Alla roller'}
+            </button>
+          ))}
+        </div>
+        <div className="filter-row light" role="group" aria-label="Grupper (flerval)">
+          <button type="button" className={`filter${groups.length === 0 ? ' on' : ''}`} aria-pressed={groups.length === 0} onClick={() => setGroupFilter([])}>Alla grupper</button>
+          {GROUPS.map((g) => (
+            <button key={g} type="button" className={`filter${groups.includes(g) ? ' on' : ''}`} aria-pressed={groups.includes(g)} onClick={() => setGroupFilter(toggleIn(groups, g))}>{g}</button>
+          ))}
+        </div>
+      </div>
+
+      {!list && !error && <p className="muted">Hämtar användare…</p>}
+      {list && (
+        <p className="muted small ul-count">
+          {shown.length === list.length ? `${list.length} användare` : `${shown.length} av ${list.length} användare`}
+          {groups.length > 0 && ` i ${groups.join(', ')}`}
+        </p>
+      )}
+
+      <ul className="ul-list">
+        {shown.map((u) => {
           const me = u.username === auth.user!.username;
+          const isOpen = open === u.username;
+          const groupText = u.groups.length ? u.groups.join(', ') : u.role === 'admin' ? 'Alla grupper' : 'Ingen grupp';
           return (
-            <li key={u.username} className="card user-row">
-              <div className="user-info">
-                <span className="user-name">{u.username}{me && ' (du)'}</span>
+            <li key={u.username} className={`card ul-item${isOpen ? ' open' : ''}`}>
+              <button type="button" className="ul-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : u.username)}>
+                <span className="ul-name">{u.username}{me && ' (du)'}</span>
                 <span className={`chip ${roleChip(u.role)}`}>{roleLabel(u.role)}</span>
-              </div>
-              <div className="user-groups">
-                <GroupToggles label={`Grupper för ${u.username}`} value={u.groups} enabled={groupEditable(u)} onToggle={(g) => toggleGroup(u, g)} />
-                {u.groups.length === 0 &&
-                  (u.role === 'admin'
-                    ? <span className="muted">Alla grupper</span>
-                    : <span className="warn-text">Ingen grupp – kan inte planera pass</span>)}
-              </div>
-              <div className="user-actions">
-                {(me || fullyManages(u)) && <button className="btn btn-ghost btn-small" onClick={() => resetPassword(u)}>Nytt lösenord</button>}
-                {isAdmin && !me && (
-                  <label className="role-select">
-                    <span className="sr-only">Roll för {u.username}</span>
-                    <select value={u.role} onChange={(e) => changeRole(u, e.target.value as Role)}>
-                      {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
-                    </select>
-                  </label>
-                )}
-                {!me && fullyManages(u) && <button className="btn btn-danger-ghost btn-small" onClick={() => remove(u)}>Ta bort</button>}
-                {!me && !fullyManages(u) && !isAdmin && <span className="muted small">{u.role === 'tranare' ? 'Har även andra grupper' : 'Hanteras av admin'}</span>}
-              </div>
+                <span className={`ul-groups${u.groups.length === 0 && u.role !== 'admin' ? ' warn-text' : ''}`}>{groupText}</span>
+                <span className="ul-chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
+              </button>
+              {isOpen && (
+                <div className="ul-edit">
+                  <span className="ul-label">Grupper</span>
+                  <GroupToggles label={`Grupper för ${u.username}`} value={u.groups} enabled={groupEditable(u)} onToggle={(g) => toggleGroup(u, g)} />
+                  {u.groups.length === 0 &&
+                    (u.role === 'admin'
+                      ? <span className="muted small">Ingen grupp vald = alla grupper</span>
+                      : <span className="warn-text small">Ingen grupp – kan inte planera pass</span>)}
+                  {isAdmin && !me && (
+                    <>
+                      <span className="ul-label">Roll</span>
+                      <div className="chips" role="group" aria-label={`Roll för ${u.username}`}>
+                        {ROLE_OPTIONS.map((r) => (
+                          <button key={r} type="button" className={`toggle${u.role === r ? ' on' : ''}`} aria-pressed={u.role === r} onClick={() => u.role !== r && changeRole(u, r)}>{roleLabel(r)}</button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div className="ul-actions">
+                    {(me || fullyManages(u)) && <button className="btn btn-ghost btn-small" onClick={() => resetPassword(u)}>Nytt lösenord</button>}
+                    <span className="spacer" />
+                    {!me && fullyManages(u) && <button className="btn btn-danger-ghost btn-small" onClick={() => remove(u)}>Ta bort</button>}
+                    {!me && !fullyManages(u) && !isAdmin && <span className="muted small">{u.role === 'tranare' ? 'Har även andra grupper' : 'Hanteras av admin'}</span>}
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
+      {list && shown.length === 0 && <p className="muted">Ingen användare matchar filtret.</p>}
     </main>
   );
 }
 
 type NewUser = { username: string; password: string; role: Role; groups: Group[] };
 
-function NewUserForm({ onCreate, isAdmin, allowedGroups }: { onCreate: (u: NewUser) => Promise<boolean>; isAdmin: boolean; allowedGroups: readonly Group[] }) {
+function NewUserForm({ onCreate, onCancel, isAdmin, allowedGroups }: { onCreate: (u: NewUser) => Promise<boolean>; onCancel: () => void; isAdmin: boolean; allowedGroups: readonly Group[] }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('tranare');
@@ -161,10 +223,10 @@ function NewUserForm({ onCreate, isAdmin, allowedGroups }: { onCreate: (u: NewUs
 
   return (
     <form className="card form" onSubmit={submit}>
-      <h2>Lägg till användare</h2>
+      <h2>Ny användare</h2>
       <div className="grid-2">
         <label>Användarnamn
-          <input required autoCapitalize="none" autoCorrect="off" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="t.ex. anna" />
+          <input required autoFocus autoCapitalize="none" autoCorrect="off" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="t.ex. anna" />
         </label>
         <label>Lösenord
           <input required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="minst 6 tecken" />
@@ -183,7 +245,10 @@ function NewUserForm({ onCreate, isAdmin, allowedGroups }: { onCreate: (u: NewUs
         <legend>{role === 'admin' ? 'Grupper (ingen vald = alla grupper)' : 'Grupper (en eller flera)'}</legend>
         <GroupToggles label="Grupper" value={groups} enabled={(g) => allowedGroups.includes(g)} onToggle={(g) => setGroups((cur) => toggleIn(cur, g))} />
       </fieldset>
-      <button type="submit" className="btn btn-primary" disabled={missingGroup}>Lägg till</button>
+      <div className="form-actions">
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Avbryt</button>
+        <button type="submit" className="btn btn-primary ul-submit" disabled={missingGroup}>Lägg till</button>
+      </div>
     </form>
   );
 }
