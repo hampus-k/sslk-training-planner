@@ -5,6 +5,7 @@ import { groupPath } from '../lib/useGroup';
 import { LoginForm } from '../components/LoginForm';
 import { logout, useAuth } from '../lib/auth';
 import { competitionTotals, formatDuration, seasonLabel, seasonOf, seasonsWithData } from '../lib/competition';
+import { IconPlus } from '../components/Icons';
 import { isUpcoming, longDate, nowInSweden } from '../lib/dates';
 
 export function CoachPage() {
@@ -31,16 +32,18 @@ function SessionList({ user, isAdmin, canManageUsers, role, allGroups, myGroups 
 
   return (
     <main className="page">
-      <div className="toolbar">
+      <div className="toolbar coach-head">
         <h1 className="page-title">Pass</h1>
-        <span className="toolbar-actions">
-          <Link className="btn btn-ghost" to="/tranare/filmer">Filmer</Link>
-          <Link className="btn btn-ghost" to="/tranare/akare">Åkare</Link>
-          {isAdmin && <Link className="btn btn-ghost" to="/tranare/mallar">Mallar</Link>}
-          {canManageUsers && <Link className="btn btn-ghost" to="/tranare/anvandare">Användare</Link>}
-          {myGroups.length > 0 && <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>}
-        </span>
+        {myGroups.length > 0 && (
+          <Link className="btn btn-primary" to="/tranare/pass/ny"><IconPlus /> Nytt pass</Link>
+        )}
       </div>
+      <nav className="coach-nav" aria-label="Tränarmeny">
+        <Link to="/tranare/filmer">Filmer</Link>
+        <Link to="/tranare/akare">Åkare</Link>
+        {isAdmin && <Link to="/tranare/mallar">Mallar</Link>}
+        {canManageUsers && <Link to="/tranare/anvandare">Användare</Link>}
+      </nav>
       {!allGroups && (
         <div className="coach-filter">
           {myGroups.length === 0 ? (
@@ -68,17 +71,63 @@ function SessionList({ user, isAdmin, canManageUsers, role, allGroups, myGroups 
           {showPast && <ul className="session-rows past">{past.map((s) => <SessionRow key={s.id} s={s} />)}</ul>}
         </>
       )}
-      <p className="muted small footer-note">
-        Länk för åkarna (utan inloggning):{' '}
-        {(allGroups || myGroups.length === 0 ? GROUPS : myGroups).map((g, i) => (
-          <span key={g}>{i > 0 && ' · '}<Link to={groupPath(g)}>{location.host}{groupPath(g)}</Link></span>
-        ))}
-      </p>
+      <RiderLinks groups={allGroups || myGroups.length === 0 ? GROUPS : myGroups} />
       <p className="muted small">
         Inloggad som <strong>{user}</strong>{role === 'admin' ? ' (admin)' : role === 'gruppadmin' ? ' (gruppadmin)' : ''} ·{' '}
         <button type="button" className="link-btn" onClick={logout}>Logga ut</button>
       </p>
     </main>
+  );
+}
+
+/** Kopierar text till urklipp; reservväg för äldre webbläsare. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+/** Länkar till åkarnas sidor (utan inloggning), en kopieringsknapp per grupp. */
+function RiderLinks({ groups }: { groups: readonly Group[] }) {
+  const [copied, setCopied] = useState<Group | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  const copy = async (g: Group) => {
+    const url = `${location.origin}${groupPath(g)}`;
+    if (await copyText(url)) {
+      setFailed(null);
+      setCopied(g);
+      setTimeout(() => setCopied((c) => (c === g ? null : c)), 2000);
+    } else {
+      setFailed(url);
+    }
+  };
+
+  return (
+    <section className="rider-links">
+      <p className="muted small">Länk för åkarna (utan inloggning)</p>
+      <div className="rider-link-btns">
+        {groups.map((g) => (
+          <button key={g} type="button" className={`btn btn-ghost btn-small${copied === g ? ' copied' : ''}`} onClick={() => copy(g)}>
+            {copied === g ? `✓ ${g} kopierad` : `Kopiera länk ${g}`}
+          </button>
+        ))}
+      </div>
+      <span className="sr-only" aria-live="polite">{copied ? `Länken för ${copied} är kopierad` : ''}</span>
+      {failed && <p className="muted small">Kunde inte kopiera. Länken är: {failed}</p>}
+    </section>
   );
 }
 
