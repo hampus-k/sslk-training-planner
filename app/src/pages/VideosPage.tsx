@@ -16,6 +16,36 @@ export function VideosPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Video | 'new' | null>(passFilter ? 'new' : null);
+  // Senast borttagna filmen, så att den kan ångras en stund.
+  const [removed, setRemoved] = useState<Video | null>(null);
+
+  const remove = async (v: Video) => {
+    setError(null);
+    setVideos((list) => list?.filter((x) => x.id !== v.id) ?? list);
+    try {
+      await api.deleteVideo(v.id);
+      setRemoved(v);
+    } catch (e) {
+      setError((e as Error).message);
+      load();
+    }
+  };
+  const undo = async () => {
+    if (!removed) return;
+    const v = removed;
+    setRemoved(null);
+    try {
+      await api.createVideo({ youtube: v.youtubeId, title: v.title, date: v.date, sessionId: v.sessionId, riderIds: v.riderIds, groups: v.groups });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    load();
+  };
+  useEffect(() => {
+    if (!removed) return;
+    const t = setTimeout(() => setRemoved(null), 10000);
+    return () => clearTimeout(t);
+  }, [removed]);
 
   const load = () => api.videos().then(setVideos).catch((e: Error) => setError(e.message));
   useEffect(() => {
@@ -70,7 +100,7 @@ export function VideosPage() {
           const s = v.sessionId ? sessionById.get(v.sessionId) : undefined;
           const who = [...v.groups.map((g) => `Hela ${g}`), ...v.riderIds.map((id) => riderName.get(id) ?? '?')];
           return (
-            <li key={v.id}>
+            <li key={v.id} className="video-item">
               <button type="button" className="card video-row" onClick={() => setEditing(v)}>
                 <Thumb exercise={{ id: v.id, name: v.title, youtubeId: v.youtubeId, categories: [], description: '' }} />
                 <span className="video-row-text">
@@ -79,10 +109,21 @@ export function VideosPage() {
                   <span className="sr-meta">{who.join(', ')}</span>
                 </span>
               </button>
+              <button type="button" className="video-delete" aria-label={`Ta bort ${v.title || 'filmen'}`} title="Ta bort" onClick={() => remove(v)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             </li>
           );
         })}
       </ul>
+      {removed && (
+        <div className="undo-bar" role="status">
+          <span>Filmen <strong>{removed.title || 'utan titel'}</strong> är borttagen.</span>
+          <button type="button" onClick={undo}>Ångra</button>
+        </div>
+      )}
     </main>
   );
 }
