@@ -9,7 +9,7 @@ import { useRefresh } from '../lib/useRefresh';
 import { TrashIcon, useVideoDelete } from '../lib/useVideoDelete';
 import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
-import { groupFromPath, useGroup } from '../lib/useGroup';
+import { coachGroup, groupFromPath, useGroup } from '../lib/useGroup';
 
 const HISTORY_DAYS = 14;
 
@@ -28,7 +28,15 @@ export function GroupRiderPage() {
 
 export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const [savedGroup, setGroup] = useGroup();
-  const group = lockedGroup ?? savedGroup;
+  // Inloggad tränare/gruppadmin med egna grupper: Pass öppnas alltid på den egna gruppen.
+  // Väljer tränaren en annan grupp gäller det bara tills sidan lämnas, och sparas inte.
+  const { isCoach, loading: authLoading, allGroups, myGroups } = useAuth();
+  const ownGroup = lockedGroup ? null : coachGroup({ isCoach, allGroups, myGroups });
+  const [picked, setPicked] = useState<Group | null>(null);
+  const group = lockedGroup ?? (ownGroup ? (picked ?? ownGroup) : savedGroup);
+  const pickGroup = (g: Group) => (ownGroup ? setPicked(g) : setGroup(g));
+  // Vänta på inloggningen, så att fel grupp inte hinner visas först.
+  const waitForAuth = !lockedGroup && authLoading;
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
   // Hämta om pass och filmer när man kommer tillbaka till sidan (annan flik, appen i bakgrunden).
@@ -45,7 +53,6 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   }, [riderIds, refresh]);
 
   // Inloggad tränare/admin: alla filmer från passet (i tränarens grupper), med vilka som ser dem.
-  const { isCoach } = useAuth();
   const [coachVideos, setCoachVideos] = useState<Video[]>([]);
   const [riderNames, setRiderNames] = useState<Map<string, string>>(new Map());
   const loadCoachVideos = () => api.videos().then(setCoachVideos).catch(() => undefined);
@@ -57,6 +64,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (waitForAuth) return;
     let alive = true;
     // Vid gruppbyte: töm listan. Vid omhämtning: behåll det som visas tills nya data kommit.
     if (loadedGroup.current !== group) setSessions(null);
@@ -74,7 +82,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
     return () => {
       alive = false;
     };
-  }, [group, refresh]);
+  }, [group, refresh, waitForAuth]);
 
   // Närmaste kommande pass väljs automatiskt. Finns inget kommande visas det senaste.
   const { next, fallback } = useMemo(() => {
@@ -95,7 +103,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
           ) : (
             <label className="group-select">
               <span className="sr-only">Grupp</span>
-              <select value={group} onChange={(e) => { setGroup(e.target.value as Group); setParams({}, { replace: true }); }}>
+              <select value={group} onChange={(e) => { pickGroup(e.target.value as Group); setParams({}, { replace: true }); }}>
                 {GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </label>

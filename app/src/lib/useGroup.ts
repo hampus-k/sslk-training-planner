@@ -11,6 +11,15 @@ export function groupFromPath(slug: string | undefined): Group | null {
 
 export const groupPath = (g: Group) => `/${g.toLowerCase()}`;
 
+/**
+ * Gruppen som Pass ska öppnas på för en inloggad tränare/gruppadmin: den första egna gruppen.
+ * null = ingen egen grupp att utgå från (ej inloggad, eller admin med alla grupper) – då gäller sparat val.
+ */
+export function coachGroup(a: { isCoach: boolean; allGroups: boolean; myGroups: readonly Group[] }): Group | null {
+  if (!a.isCoach || a.allGroups) return null;
+  return GROUPS.find((g) => a.myGroups.includes(g)) ?? null;
+}
+
 /** Åkarens grupp sparas bara i webbläsaren. Inga personuppgifter lämnar telefonen. */
 export function useGroup(): [Group, (g: Group) => void] {
   const [group, setGroup] = useState<Group>(() => {
