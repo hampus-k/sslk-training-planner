@@ -53,13 +53,21 @@ export interface Exercise {
 export const isCourse = (e: Exercise) => e.kind === 'bana';
 
 /** 'alla', 'banor' eller ett kategori-id */
-export type ExerciseFilter = string;
+/** Valda filter: kategori-id:n och/eller 'banor'. Tom lista = Alla. */
+export type ExerciseFilter = string[];
 
-/** Metodiska banor visas bara under filtret "Metodiska banor"; övriga filter visar videoövningar. */
+/**
+ * Flerval: övningen visas om den matchar något av de valda filtren.
+ * Metodiska banor visas bara när filtret "Metodiska banor" är valt; Alla (tom lista) visar videoövningarna.
+ */
 export function matchesFilter(e: Exercise, f: ExerciseFilter): boolean {
-  if (f === 'banor') return isCourse(e);
-  if (isCourse(e)) return false;
-  return f === 'alla' || e.categories.includes(f);
+  if (isCourse(e)) return f.includes('banor');
+  return f.length === 0 || e.categories.some((c) => f.includes(c));
+}
+
+/** Slår på/av ett filter i listan. */
+export function toggleFilter(f: ExerciseFilter, id: string): ExerciseFilter {
+  return f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
 }
 
 export interface SessionExercise {

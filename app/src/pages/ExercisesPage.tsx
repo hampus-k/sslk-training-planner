@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ExerciseFilters } from '../components/ExerciseFilters';
 import { IconSearch } from '../components/Icons';
 import { CourseChips, CourseDetails, CourseImage } from '../components/CourseView';
 import { ExerciseVideo } from '../components/VideoEmbed';
 import { api, emptyCourse, matchesFilter, type ExerciseFilter, type Course, type Exercise, type ExerciseInput } from '../lib/api';
-import { categoryLabel, useCategories } from '../lib/categories';
-import { CategoryChips, CategoryDot } from '../components/CategoryChips';
+import { useCategories } from '../lib/categories';
+import { CategoryChips } from '../components/CategoryChips';
 import { ExerciseDescription } from '../components/ExerciseDescription';
 import { useAuth } from '../lib/auth';
 
 /** Övningsbanken. Alla kan titta; tränare kan lägga till och ändra. */
 export function ExercisesPage() {
   const { isCoach } = useAuth();
-  const categories = useCategories();
   const [list, setList] = useState<Exercise[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<ExerciseFilter>('alla');
+  const [cat, setCat] = useState<ExerciseFilter>([]);
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const backTo = useRef<string | null>(null);
@@ -62,13 +62,7 @@ export function ExercisesPage() {
         <IconSearch />
         <input type="search" placeholder="Sök övning…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
-      <div className="filter-row light">
-        {['alla', 'banor', ...categories.map((c) => c.id)].map((c) => (
-          <button key={c} type="button" className={`filter${cat === c ? ' on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>
-            {c === 'alla' ? 'Alla' : c === 'banor' ? 'Metodiska banor' : <><CategoryDot id={c} />{categoryLabel(c)}</>}
-          </button>
-        ))}
-      </div>
+      <ExerciseFilters value={cat} onChange={setCat} light />
 
       {editing && (
         <div ref={formRef} className="scroll-target">
