@@ -6,6 +6,7 @@ import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
 import { useAuth } from '../lib/auth';
 import { useRefresh } from '../lib/useRefresh';
+import { TrashIcon, useVideoDelete } from '../lib/useVideoDelete';
 import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
 import { groupFromPath, useGroup } from '../lib/useGroup';
@@ -47,9 +48,10 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   const { isCoach } = useAuth();
   const [coachVideos, setCoachVideos] = useState<Video[]>([]);
   const [riderNames, setRiderNames] = useState<Map<string, string>>(new Map());
+  const loadCoachVideos = () => api.videos().then(setCoachVideos).catch(() => undefined);
   useEffect(() => {
     if (!isCoach) return setCoachVideos([]);
-    api.videos().then(setCoachVideos).catch(() => undefined);
+    loadCoachVideos();
     api.riders().then((rs) => setRiderNames(new Map(rs.map((r) => [r.id, r.name])))).catch(() => undefined);
   }, [isCoach, refresh]);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
         )}
         {selected && <SessionView session={selected} exercises={exercises} isNext={selected.id === next?.id} />}
         {selected && !isCoach && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
-        {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} />}
+        {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} onHide={(id) => setCoachVideos((l) => l.filter((v) => v.id !== id))} onReload={loadCoachVideos} />}
       </main>
     </>
   );
@@ -142,9 +144,17 @@ function SessionVideos({ videos, showFor }: { videos: MyVideo[]; showFor: boolea
 }
 
 /** Tränarens vy: alla filmer från passet och vilka åkare som ser dem. */
-function CoachSessionVideos({ sessionId, videos, names }: { sessionId: string; videos: Video[]; names: Map<string, string> }) {
+function CoachSessionVideos({ sessionId, videos, names, onHide, onReload }: {
+  sessionId: string;
+  videos: Video[];
+  names: Map<string, string>;
+  onHide: (id: string) => void;
+  onReload: () => void;
+}) {
+  const del = useVideoDelete(onHide, onReload);
   return (
     <section className="my-videos">
+      {del.error && <p className="alert">{del.error}</p>}
       <h2 className="section-title">FILMER FRÅN PASSET · {videos.length}</h2>
       {videos.length === 0 && <p className="muted small">Inga filmer kopplade till passet. <Link to={`/tranare/filmer?pass=${sessionId}`}>Lägg till film</Link></p>}
       <div className="exercise-list">
@@ -154,11 +164,17 @@ function CoachSessionVideos({ sessionId, videos, names }: { sessionId: string; v
             <div className="exercise-body">
               <h3>{v.title || 'Film från passet'}</h3>
               <p className="small">Ses av: {[...v.groups.map((g) => `hela ${g}`), ...v.riderIds.map((id) => names.get(id) ?? '?')].join(', ')}</p>
-              <Link className="small" to={`/tranare/filmer?pass=${sessionId}`}>Ändra filmer</Link>
+              <div className="video-actions">
+                <Link className="small" to={`/tranare/filmer?pass=${sessionId}`}>Ändra filmer</Link>
+                <button type="button" className="video-remove" onClick={() => del.remove(v)}>
+                  <TrashIcon /> Ta bort
+                </button>
+              </div>
             </div>
           </article>
         ))}
       </div>
+      {del.undoBar}
     </section>
   );
 }

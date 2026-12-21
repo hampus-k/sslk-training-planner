@@ -4,6 +4,7 @@ import { LoginForm } from '../components/LoginForm';
 import { Thumb } from '../components/VideoEmbed';
 import { api, type Group, type Rider, type Session, type Video, type VideoInput } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { TrashIcon, useVideoDelete } from '../lib/useVideoDelete';
 import { longDate, nowInSweden } from '../lib/dates';
 
 /** Tränare: filmer från träningen (olistade YouTube-länkar) och vilka åkare som får se dem. */
@@ -16,38 +17,9 @@ export function VideosPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Video | 'new' | null>(passFilter ? 'new' : null);
-  // Senast borttagna filmen, så att den kan ångras en stund.
-  const [removed, setRemoved] = useState<Video | null>(null);
-
-  const remove = async (v: Video) => {
-    setError(null);
-    setVideos((list) => list?.filter((x) => x.id !== v.id) ?? list);
-    try {
-      await api.deleteVideo(v.id);
-      setRemoved(v);
-    } catch (e) {
-      setError((e as Error).message);
-      load();
-    }
-  };
-  const undo = async () => {
-    if (!removed) return;
-    const v = removed;
-    setRemoved(null);
-    try {
-      await api.createVideo({ youtube: v.youtubeId, title: v.title, date: v.date, sessionId: v.sessionId, riderIds: v.riderIds, groups: v.groups });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    load();
-  };
-  useEffect(() => {
-    if (!removed) return;
-    const t = setTimeout(() => setRemoved(null), 10000);
-    return () => clearTimeout(t);
-  }, [removed]);
 
   const load = () => api.videos().then(setVideos).catch((e: Error) => setError(e.message));
+  const del = useVideoDelete((id) => setVideos((list) => list?.filter((x) => x.id !== id) ?? list), load);
   useEffect(() => {
     if (!auth.isCoach) return;
     load();
@@ -92,7 +64,7 @@ export function VideosPage() {
         />
       )}
 
-      {error && <p className="alert">{error}</p>}
+      {(error || del.error) && <p className="alert">{error || del.error}</p>}
       {!videos && !error && <p className="muted">Hämtar filmer…</p>}
       {videos && shown.length === 0 && <p className="muted">Inga filmer än.</p>}
       <ul className="session-rows">
@@ -109,21 +81,14 @@ export function VideosPage() {
                   <span className="sr-meta">{who.join(', ')}</span>
                 </span>
               </button>
-              <button type="button" className="video-delete" aria-label={`Ta bort ${v.title || 'filmen'}`} title="Ta bort" onClick={() => remove(v)}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+              <button type="button" className="video-delete" aria-label={`Ta bort ${v.title || 'filmen'}`} title="Ta bort" onClick={() => del.remove(v)}>
+                <TrashIcon />
               </button>
             </li>
           );
         })}
       </ul>
-      {removed && (
-        <div className="undo-bar" role="status">
-          <span>Filmen <strong>{removed.title || 'utan titel'}</strong> är borttagen.</span>
-          <button type="button" onClick={undo}>Ångra</button>
-        </div>
-      )}
+      {del.undoBar}
     </main>
   );
 }
