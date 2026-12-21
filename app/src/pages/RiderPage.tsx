@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
+import { PastSessions } from '../components/PastSessions';
 import { SessionView } from '../components/SessionView';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
@@ -8,10 +9,8 @@ import { useAuth } from '../lib/auth';
 import { useRefresh } from '../lib/useRefresh';
 import { TrashIcon, useVideoDelete } from '../lib/useVideoDelete';
 import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
-import { isUpcoming, nearestSession, nowInSweden } from '../lib/dates';
+import { isUpcoming, nearestSession, nowInSweden, seasonStartDate, stripSessions } from '../lib/dates';
 import { coachGroup, groupFromPath, useGroup } from '../lib/useGroup';
-
-const HISTORY_DAYS = 14;
 
 /** /u14 m.fl.: bara den gruppens pass, utan gruppväljare. */
 export function GroupRiderPage() {
@@ -73,8 +72,8 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
     Promise.all([api.sessions(group), api.exercises()])
       .then(([s, e]) => {
         if (!alive) return;
-        // Visa passerade pass två veckor bakåt, resten är kommande.
-        const cutoff = new Date(Date.now() - HISTORY_DAYS * 864e5).toISOString().slice(0, 10);
+        // Hela säsongen (från 1 augusti): äldre pass nås via listan Tidigare.
+        const cutoff = seasonStartDate(nowInSweden().date);
         setSessions(s.filter((x) => x.published && x.date >= cutoff));
         setExercises(new Map(e.map((x) => [x.id, x])));
       })
@@ -94,6 +93,16 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
 
   const select = (id: string) => setParams(id === fallback?.id ? {} : { pass: id }, { replace: true });
 
+  // Datumraden: kommande pass och det senaste passerade. Äldre pass finns i listan Tidigare.
+  const [showPast, setShowPast] = useState(false);
+  const strip = useMemo(() => (sessions ? stripSessions(sessions, selected?.id) : []), [sessions, selected?.id]);
+  const hasOlder = !!sessions && sessions.some((s) => !isUpcoming(s));
+  const videoCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const v of isCoach ? coachVideos : myVideos) if (v.sessionId) m.set(v.sessionId, (m.get(v.sessionId) ?? 0) + 1);
+    return m;
+  }, [isCoach, coachVideos, myVideos]);
+
   return (
     <>
       <div className="subheader">
@@ -109,7 +118,7 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
             </label>
           )}
           {sessions && sessions.length > 0 && (
-            <DateStrip sessions={sessions} selectedId={selected?.id} nextId={next?.id} onSelect={select} />
+            <DateStrip sessions={strip} selectedId={selected?.id} nextId={next?.id} onSelect={select} onHistory={hasOlder ? () => setShowPast(true) : undefined} />
           )}
         </div>
       </div>
@@ -126,6 +135,16 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
         {selected && !isCoach && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
         {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} onHide={(id) => setCoachVideos((l) => l.filter((v) => v.id !== id))} onReload={loadCoachVideos} />}
       </main>
+      {showPast && sessions && (
+        <PastSessions
+          group={group}
+          sessions={sessions}
+          videoCounts={videoCounts}
+          selectedId={selected?.id}
+          onSelect={(id) => { select(id); setShowPast(false); window.scrollTo({ top: 0 }); }}
+          onClose={() => setShowPast(false)}
+        />
+      )}
     </>
   );
 }

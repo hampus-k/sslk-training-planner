@@ -41,3 +41,6 @@ export function Logo() {
 export const IconFilm = ({ size }: P) => (
   <svg viewBox="0 0 22 22" {...s(size)}><rect x="3" y="3.5" width="16" height="15" rx="2" /><path d="M7 3.5v15M15 3.5v15M3 8h4M3 14h4M15 8h4M15 14h4" /></svg>
 );
+export const IconHistory = ({ size = 22 }: P) => (
+  <svg viewBox="0 0 22 22" {...s(size)}><path d="M3.5 11a7.5 7.5 0 1 0 2.2-5.3L3.5 8" /><path d="M3.5 3.5V8H8M11 7v4l2.5 1.5" /></svg>
+);

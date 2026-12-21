@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Session } from './api';
-import { dayOfMonth, isUpcoming, nearestSession, nowInSweden, weekdayShort } from './dates';
+import { dayOfMonth, isUpcoming, nearestSession, nowInSweden, pastByMonth, seasonStartDate, stripSessions, weekdayShort } from './dates';
 
 const s = (id: string, date: string, start = '09:30', end = '11:30'): Session => ({
   id, date, start, end, place: '', groups: ['U14'], title: id, description: '', exercises: [], published: true,
@@ -28,5 +28,32 @@ describe('närmaste pass', () => {
   it('formaterar datum', () => {
     expect(weekdayShort('2026-12-12')).toBe('LÖR');
     expect(dayOfMonth('2026-12-05')).toBe('5');
+  });
+});
+
+describe('tidigare pass', () => {
+  const list = [s('nov', '2026-11-28'), s('d1', '2026-12-05'), s('d2', '2026-12-12'), s('d3', '2026-12-19'), s('ny', '2026-12-22')];
+  const now = { date: '2026-12-21', time: '10:00' };
+
+  it('säsongen börjar 1 augusti', () => {
+    expect(seasonStartDate('2026-12-21')).toBe('2026-08-01');
+    expect(seasonStartDate('2027-03-01')).toBe('2026-08-01');
+    expect(seasonStartDate('2026-08-01')).toBe('2026-08-01');
+    expect(seasonStartDate('2026-07-31')).toBe('2025-08-01');
+  });
+
+  it('datumraden visar senaste passerade och kommande', () => {
+    expect(stripSessions(list, undefined, now).map((x) => x.id)).toEqual(['d3', 'ny']);
+  });
+
+  it('ett valt äldre pass syns i datumraden', () => {
+    expect(stripSessions(list, 'd1', now).map((x) => x.id)).toEqual(['d1', 'd3', 'ny']);
+  });
+
+  it('listar passerade pass nyast först per månad', () => {
+    expect(pastByMonth(list, now)).toEqual([
+      { month: 'DECEMBER', sessions: [list[3], list[2], list[1]] },
+      { month: 'NOVEMBER', sessions: [list[0]] },
+    ]);
   });
 });
