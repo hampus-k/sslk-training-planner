@@ -5,7 +5,7 @@ import { api, CATEGORY_COLORS, type Category } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { categoryColor, reloadCategories, useCategories } from '../lib/categories';
 
-/** Admin lägger till, byter namn på, sorterar och tar bort övningskategorier. */
+/** Tränare lägger till, byter namn på, sorterar och tar bort övningskategorier. */
 export function CategoriesPage() {
   const auth = useAuth();
   const list = useCategories();
@@ -16,7 +16,6 @@ export function CategoriesPage() {
 
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.user) return <LoginForm />;
-  if (!auth.isAdmin) return <main className="page narrow"><p className="alert">Endast admin kan hantera kategorier.</p></main>;
 
   const run = async (fn: () => Promise<unknown>, done: string): Promise<boolean> => {
     setError(null);

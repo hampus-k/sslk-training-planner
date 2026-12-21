@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
   bootstrapAdmin,
+  canFullyManageUser,
   canManage,
+  canManageUsers,
   createToken,
+  groupChangeAllowed,
   hashPassword,
   loginCookie,
   logoutCookie,
@@ -58,16 +61,31 @@ export function createRouter(): Router {
 
   r.add('GET', '/api/auth/me', ({ user }) => ({ body: user() }));
 
-  // ---------- Användare (admin) ----------
+  // ---------- Användare (admin: alla · gruppadmin: tränare i sina grupper) ----------
 
-  r.add('GET', '/api/users', ({ requireAdmin, store }) => {
-    requireAdmin();
-    return { body: store.users.list().sort((a, b) => a.username.localeCompare(b.username, 'sv')).map(publicUser) };
+  const requireUserAdmin = (ctx: { requireUser: () => CurrentUser }) => {
+    const me = ctx.requireUser();
+    if (!canManageUsers(me)) throw new HttpError(403, 'Endast för admin och gruppadmin');
+    return me;
+  };
+  const shares = (a: readonly string[], b: readonly string[]) => a.some((g) => b.includes(g));
+
+  // Gruppadmin ser sig själv och alla som har någon av hens grupper.
+  r.add('GET', '/api/users', (ctx) => {
+    const me = requireUserAdmin(ctx);
+    const list = ctx.store.users
+      .list()
+      .filter((u) => me.role === 'admin' || u.username === me.username || shares(u.groups ?? [], me.groups));
+    return { body: list.sort((a, b) => a.username.localeCompare(b.username, 'sv')).map(publicUser) };
   });
 
   r.add('POST', '/api/users', async (ctx) => {
-    ctx.requireAdmin();
+    const me = requireUserAdmin(ctx);
     const { username, password, role, groups } = parseNewUser(await ctx.body());
+    if (me.role === 'gruppadmin') {
+      if (role !== 'tranare') throw new HttpError(403, 'Gruppadmin kan bara lägga till tränare');
+      if (!groups.every((g) => me.groups.includes(g))) throw new HttpError(403, `Du kan bara ge dina egna grupper (${me.groups.join(', ')})`);
+    }
     if (ctx.store.users.get(username)) throw new HttpError(409, `Användaren ${username} finns redan`);
     const user: User = { username, role, groups, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
     ctx.store.users.put(user);
@@ -75,28 +93,42 @@ export function createRouter(): Router {
   });
 
   r.add('PUT', '/api/users/{username}', async (ctx) => {
-    const me = ctx.requireAdmin();
+    const me = requireUserAdmin(ctx);
     const user = ctx.store.users.get(ctx.params.username.toLowerCase());
     if (!user) throw notFound('Användaren');
     const b = await ctx.body();
-    if (b.password !== undefined) user.passwordHash = hashPassword(parsePassword(b.password));
+    const self = user.username === me.username;
+    if (b.password !== undefined) {
+      if (!self && !canFullyManageUser(me, user)) throw new HttpError(403, 'Du kan inte byta lösenord för den användaren');
+      user.passwordHash = hashPassword(parsePassword(b.password));
+    }
     if (b.role !== undefined) {
+      if (me.role !== 'admin') throw new HttpError(403, 'Bara admin kan ändra roller');
       const role = parseRole(b.role);
-      if (user.username === me.username && role !== 'admin') {
+      if (self && role !== 'admin') {
         throw new HttpError(400, 'Du kan inte ta bort din egen admin-behörighet');
       }
       user.role = role;
     }
-    if (b.groups !== undefined) user.groups = parseGroups(b.groups);
+    if (b.groups !== undefined) {
+      const groups = parseGroups(b.groups);
+      if (!groupChangeAllowed(me, user, user.groups ?? [], groups)) {
+        throw new HttpError(403, `Du kan bara lägga till eller ta bort dina egna grupper (${me.groups.join(', ')}) för tränare`);
+      }
+      user.groups = groups;
+    }
     ctx.store.users.put(user);
     return { body: publicUser(user) };
   });
 
   r.add('DELETE', '/api/users/{username}', (ctx) => {
-    const me = ctx.requireAdmin();
+    const me = requireUserAdmin(ctx);
     const username = ctx.params.username.toLowerCase();
     if (username === me.username) throw new HttpError(400, 'Du kan inte ta bort dig själv');
-    if (!ctx.store.users.remove(username)) throw notFound('Användaren');
+    const user = ctx.store.users.get(username);
+    if (!user) throw notFound('Användaren');
+    if (!canFullyManageUser(me, user)) throw new HttpError(403, 'Du kan bara ta bort tränare som enbart har dina grupper');
+    ctx.store.users.remove(username);
     return { status: 204 };
   });
 
@@ -193,12 +225,12 @@ export function createRouter(): Router {
     return { status: 204 };
   });
 
-  // ---------- Kategorier (läses av alla, ändras av admin) ----------
+  // ---------- Kategorier (läses av alla, ändras av alla tränare) ----------
 
   r.add('GET', '/api/categories', ({ store }) => ({ body: store.categories.list().sort(byOrder) }));
 
   r.add('POST', '/api/categories', async (ctx) => {
-    ctx.requireAdmin();
+    ctx.requireUser();
     const label = parseCategoryLabel(await ctx.body());
     const all = ctx.store.categories.list();
     if (all.some((c) => c.label.toLowerCase() === label.toLowerCase())) throw new HttpError(409, `Kategorin ${label} finns redan`);
@@ -212,7 +244,7 @@ export function createRouter(): Router {
 
   // PUT /api/categories – ny ordning: { ids: [...] }
   r.add('PUT', '/api/categories', async (ctx) => {
-    ctx.requireAdmin();
+    ctx.requireUser();
     const b = await ctx.body();
     const ids = Array.isArray(b.ids) ? b.ids : [];
     const all = ctx.store.categories.list();
@@ -223,7 +255,7 @@ export function createRouter(): Router {
 
   // PUT /api/categories/{id} – byt namn (id:t är oförändrat, så övningarna behåller kategorin)
   r.add('PUT', '/api/categories/{id}', async (ctx) => {
-    ctx.requireAdmin();
+    ctx.requireUser();
     const old = isValidId(ctx.params.id) ? ctx.store.categories.get(ctx.params.id) : null;
     if (!old) throw notFound('Kategorin');
     // { label } och/eller { color }
@@ -240,7 +272,7 @@ export function createRouter(): Router {
 
   // DELETE – kategorin tas också bort från övningarna (övningarna finns kvar)
   r.add('DELETE', '/api/categories/{id}', (ctx) => {
-    ctx.requireAdmin();
+    ctx.requireUser();
     const id = ctx.params.id;
     if (!isValidId(id) || !ctx.store.categories.remove(id)) throw notFound('Kategorin');
     for (const e of ctx.store.exercises.list()) {

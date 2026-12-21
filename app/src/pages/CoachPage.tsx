@@ -11,10 +11,10 @@ export function CoachPage() {
   const auth = useAuth();
   if (auth.loading) return <main className="page"><p className="muted">Laddar…</p></main>;
   if (!auth.user) return <LoginForm />;
-  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} allGroups={auth.allGroups} myGroups={auth.myGroups} />;
+  return <SessionList user={auth.user.username} isAdmin={auth.isAdmin} canManageUsers={auth.canManageUsers} role={auth.user.role} allGroups={auth.allGroups} myGroups={auth.myGroups} />;
 }
 
-function SessionList({ user, isAdmin, allGroups, myGroups }: { user: string; isAdmin: boolean; allGroups: boolean; myGroups: Group[] }) {
+function SessionList({ user, isAdmin, canManageUsers, role, allGroups, myGroups }: { user: string; isAdmin: boolean; canManageUsers: boolean; role: string; allGroups: boolean; myGroups: Group[] }) {
   const [list, setList] = useState<Session[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
@@ -37,7 +37,7 @@ function SessionList({ user, isAdmin, allGroups, myGroups }: { user: string; isA
           <Link className="btn btn-ghost" to="/tranare/filmer">Filmer</Link>
           <Link className="btn btn-ghost" to="/tranare/akare">Åkare</Link>
           {isAdmin && <Link className="btn btn-ghost" to="/tranare/mallar">Mallar</Link>}
-          {isAdmin && <Link className="btn btn-ghost" to="/tranare/anvandare">Användare</Link>}
+          {canManageUsers && <Link className="btn btn-ghost" to="/tranare/anvandare">Användare</Link>}
           {myGroups.length > 0 && <Link className="btn btn-primary" to="/tranare/pass/ny">Nytt pass</Link>}
         </span>
       </div>
@@ -75,7 +75,7 @@ function SessionList({ user, isAdmin, allGroups, myGroups }: { user: string; isA
         ))}
       </p>
       <p className="muted small">
-        Inloggad som <strong>{user}</strong>{isAdmin && ' (admin)'} ·{' '}
+        Inloggad som <strong>{user}</strong>{role === 'admin' ? ' (admin)' : role === 'gruppadmin' ? ' (gruppadmin)' : ''} ·{' '}
         <button type="button" className="link-btn" onClick={logout}>Logga ut</button>
       </p>
     </main>

@@ -175,7 +175,7 @@ test('kategorier: standard finns, admin lägger till, byter namn, sorterar och t
   assert.deepEqual(start.map((c: { id: string }) => c.id), ['fram-bak', 'sida-sida', 'upp-ned', 'rotation', 'inspiration']);
   assert.equal(start[0].label, 'Fram–bak');
 
-  assert.equal((await call('POST', '/api/categories', { label: 'Teknik' }, tranare)).status, 403);
+  assert.equal((await call('POST', '/api/categories', { label: 'Teknik' })).status, 401, 'kräver inloggning');
   assert.equal((await call('POST', '/api/categories', { label: '' }, admin)).status, 400);
   const teknik = await call('POST', '/api/categories', { label: 'Teknik' }, admin);
   assert.equal(teknik.status, 201);
@@ -200,7 +200,6 @@ test('kategorier: standard finns, admin lägger till, byter namn, sorterar och t
   assert.deepEqual((await call('PUT', '/api/categories', { ids }, admin)).body.map((c: { id: string }) => c.id), ids);
 
   // Ta bort: försvinner från övningen, övningen finns kvar
-  assert.equal((await call('DELETE', '/api/categories/teknik', undefined, tranare)).status, 403);
   assert.equal((await call('DELETE', '/api/categories/teknik', undefined, admin)).status, 204);
   const after = (await call('GET', '/api/exercises')).body.find((e: { id: string }) => e.id === ex.body.id);
   assert.deepEqual(after.categories, ['fram-bak']);
@@ -263,4 +262,55 @@ test('äldre kategorier utan färg får färg vid start', async () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('gruppadmin: hanterar tränare i sina grupper, inte admins eller mallar', async () => {
+  const admin = cookieOf((await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).setCookie);
+  const login = async (u: string) => cookieOf((await call('POST', '/api/auth/login', { username: u, password: 'hemligt1' })).setCookie);
+  assert.equal((await call('POST', '/api/users', { username: 'ga', password: 'hemligt1', role: 'gruppadmin', groups: [] }, admin)).status, 400, 'gruppadmin behöver grupp');
+  assert.equal((await call('POST', '/api/users', { username: 'ga', password: 'hemligt1', role: 'gruppadmin', groups: ['U12'] }, admin)).status, 201);
+  await call('POST', '/api/users', { username: 'blandad', password: 'hemligt1', groups: ['U12', 'U14'] }, admin);
+  await call('POST', '/api/users', { username: 'u16tranare', password: 'hemligt1', groups: ['U16'] }, admin);
+  const ga = await login('ga');
+
+  // Ser sig själv och användare med U12, inte U16-tränaren
+  const seen = (await call('GET', '/api/users', undefined, ga)).body.map((u: { username: string }) => u.username);
+  assert.ok(seen.includes('ga') && seen.includes('blandad'));
+  assert.ok(!seen.includes('u16tranare'));
+
+  // Lägga till: bara tränare med egna grupper
+  assert.equal((await call('POST', '/api/users', { username: 'ny', password: 'hemligt1', groups: ['U14'] }, ga)).status, 403);
+  assert.equal((await call('POST', '/api/users', { username: 'ny', password: 'hemligt1', role: 'admin', groups: [] }, ga)).status, 403);
+  assert.equal((await call('POST', '/api/users', { username: 'ny', password: 'hemligt1', groups: ['U12'] }, ga)).status, 201);
+
+  // Helt egen tränare: lösenord och ta bort går
+  assert.equal((await call('PUT', '/api/users/ny', { password: 'nyttlosen' }, ga)).status, 200);
+  // Tränare med även U14: bara U12 får ändras, inget lösenord, ingen borttagning
+  assert.equal((await call('PUT', '/api/users/blandad', { password: 'nyttlosen' }, ga)).status, 403);
+  assert.equal((await call('DELETE', '/api/users/blandad', undefined, ga)).status, 403);
+  assert.deepEqual((await call('PUT', '/api/users/blandad', { groups: ['U14'] }, ga)).body.groups, ['U14'], 'tar bort U12');
+  assert.deepEqual((await call('PUT', '/api/users/blandad', { groups: ['U12', 'U14'] }, ga)).body.groups, ['U12', 'U14'], 'lägger tillbaka U12');
+  assert.equal((await call('PUT', '/api/users/blandad', { groups: ['U12'] }, ga)).status, 403, 'får inte ta bort U14');
+  assert.equal((await call('PUT', '/api/users/u16tranare', { groups: ['U16', 'U12'] }, ga)).status, 200, 'får lägga till sin grupp');
+  // Roller och admins
+  assert.equal((await call('PUT', '/api/users/ny', { role: 'gruppadmin' }, ga)).status, 403);
+  assert.equal((await call('PUT', '/api/users/admin', { password: 'hackat1' }, ga)).status, 403);
+  assert.equal((await call('DELETE', '/api/users/admin', undefined, ga)).status, 403);
+  assert.equal((await call('PUT', '/api/users/ga', { password: 'egetnytt' }, ga)).status, 200, 'eget lösenord');
+  assert.equal((await call('DELETE', '/api/users/ny', undefined, ga)).status, 204);
+
+  // Pass bara i egna grupper; mallar nej; kategorier ja
+  const pass = { date: '2026-12-28', start: '09:00', end: '10:00', title: 'GA', exercises: [] };
+  assert.equal((await call('POST', '/api/sessions', { ...pass, groups: ['U14'] }, ga)).status, 403);
+  const s = await call('POST', '/api/sessions', { ...pass, groups: ['U12'] }, ga);
+  assert.equal(s.status, 201);
+  assert.equal((await call('POST', '/api/templates', { title: 'GA-mall', focus: '', description: '', exercises: [] }, ga)).status, 403);
+  const cat = await call('POST', '/api/categories', { label: 'Gruppadmin-kategori' }, ga);
+  assert.equal(cat.status, 201);
+  const tr = cookieOf((await call('POST', '/api/auth/login', { username: 'u16tranare', password: 'hemligt1' })).setCookie);
+  assert.equal((await call('DELETE', `/api/categories/${cat.body.id}`, undefined, tr)).status, 204, 'vanlig tränare får hantera kategorier');
+  assert.equal((await call('GET', '/api/users', undefined, tr)).status, 403, 'tränare ser inte användare');
+
+  await call('DELETE', `/api/sessions/${s.body.id}`, undefined, admin);
+  for (const u of ['ga', 'blandad', 'u16tranare']) await call('DELETE', `/api/users/${u}`, undefined, admin);
 });

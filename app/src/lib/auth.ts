@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GROUPS, type Group } from './api';
 
-export type Role = 'admin' | 'tranare';
+export type Role = 'admin' | 'gruppadmin' | 'tranare';
 
 export interface CurrentUser {
   username: string;
@@ -14,6 +14,10 @@ export interface AuthState {
   user: CurrentUser | null;
   isCoach: boolean;
   isAdmin: boolean;
+  /** Gruppadmin: hanterar tränare i sina grupper */
+  isGroupAdmin: boolean;
+  /** Admin eller gruppadmin: får öppna sidan Användare */
+  canManageUsers: boolean;
   /** Admin utan tilldelade grupper – hanterar alla grupper. */
   allGroups: boolean;
   /** Grupper användaren får planera pass för (admin utan grupper: alla). */
@@ -52,7 +56,8 @@ export function useAuth(): AuthState {
   const isAdmin = current?.role === 'admin';
   const allGroups = isAdmin && (current?.groups ?? []).length === 0;
   const myGroups = allGroups ? [...GROUPS] : (current?.groups ?? []);
-  return { loading, user: current, isCoach: current !== null, isAdmin, allGroups, myGroups };
+  const isGroupAdmin = current?.role === 'gruppadmin';
+  return { loading, user: current, isCoach: current !== null, isAdmin, isGroupAdmin, canManageUsers: isAdmin || isGroupAdmin, allGroups, myGroups };
 }
 
 export async function login(username: string, password: string): Promise<void> {

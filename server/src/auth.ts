@@ -10,8 +10,32 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import type { IncomingMessage } from 'node:http';
 import { parseGroups, ValidationError, type Group } from './model.js';
 
-export type Role = 'admin' | 'tranare';
-export const ROLES: readonly Role[] = ['admin', 'tranare'];
+/** admin: hela klubben · gruppadmin: tränare + användare i sina grupper · tranare: pass m.m. i sina grupper */
+export type Role = 'admin' | 'gruppadmin' | 'tranare';
+export const ROLES: readonly Role[] = ['admin', 'gruppadmin', 'tranare'];
+
+/** Får hantera (vissa) användare: admin alla, gruppadmin tränare i sina grupper. */
+export const canManageUsers = (me: CurrentUser) => me.role === 'admin' || me.role === 'gruppadmin';
+
+/**
+ * Får me helt hantera target (lösenord, ta bort)? Admin: alla. Gruppadmin: tränare
+ * vars alla grupper är gruppadminens (en tränare som även har andra grupper rörs inte).
+ */
+export function canFullyManageUser(me: CurrentUser, target: { username: string; role: Role; groups?: readonly string[] }): boolean {
+  if (me.role === 'admin') return true;
+  if (me.role !== 'gruppadmin' || target.role !== 'tranare') return false;
+  const g = target.groups ?? [];
+  return g.length > 0 && g.every((x) => (me.groups as readonly string[]).includes(x));
+}
+
+/** Gruppadmin får bara lägga till/ta bort sina egna grupper hos en tränare; övriga grupper måste vara oförändrade. */
+export function groupChangeAllowed(me: CurrentUser, target: { role: Role }, oldGroups: readonly string[], newGroups: readonly string[]): boolean {
+  if (me.role === 'admin') return true;
+  if (me.role !== 'gruppadmin' || target.role !== 'tranare') return false;
+  const mine = me.groups as readonly string[];
+  const others = (l: readonly string[]) => l.filter((g) => !mine.includes(g)).sort().join(',');
+  return others(oldGroups) === others(newGroups);
+}
 
 export interface User {
   username: string;
@@ -144,6 +168,7 @@ export function parseNewUser(body: unknown): { username: string; password: strin
   const role = parseRole(b.role ?? 'tranare');
   const groups = parseGroups(b.groups);
   if (role === 'tranare' && groups.length === 0) throw new ValidationError('Välj minst en grupp för tränaren');
+  if (role === 'gruppadmin' && groups.length === 0) throw new ValidationError('Välj minst en grupp för gruppadmin');
   return { username, password, role, groups };
 }
 

@@ -5,7 +5,8 @@ Träningsplanering för Sundsvalls slalomklubb, U8–U16.
 - **Åkare** öppnar appen och ser direkt nästa pass för sin grupp, med beskrivning och alla övningsvideor inbäddade. Ingen inloggning.
   Gruppadresser som `/u10`, `/u12`, `/u14` och `/u16` visar bara den gruppens pass (utan gruppväljare) – bra att dela med åkarna.
 - **Tränare** loggar in med användarnamn och lösenord och lägger upp pass: datum, tid, plats, grupper, kort beskrivning och övningar ur övningsbanken, med en egen text per övning. Pass kan sparas som utkast eller publiceras.
-- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare och admins en eller flera grupper (sidan *Användare*), samt skapa, ändra och ta bort passmallar (sidan *Mallar*, eller *Spara som mall* i passredigeraren). Admin hanterar också övningarnas kategorier (*Övningar → Kategorier*): lägga till, byta namn, sortera och ta bort. Tas en kategori bort försvinner den från övningarna, men övningarna finns kvar. Varje kategori har en färg som admin kan byta.
+- **Gruppadmin** är tränare som dessutom hanterar tränarna i sina grupper (sidan *Användare*): lägga till tränare, ge eller ta bort sina grupper, byta lösenord och ta bort tränare som bara har gruppadminens grupper. Gruppadmin kan inte ändra roller, admins eller mallar.
+- **Admin** kan dessutom lägga till och ta bort användare och tilldela tränare och admins en eller flera grupper (sidan *Användare*), samt skapa, ändra och ta bort passmallar (sidan *Mallar*, eller *Spara som mall* i passredigeraren). Alla tränare kan hantera övningarnas kategorier (*Övningar → Kategorier*): lägga till, byta namn, sortera och ta bort. Tas en kategori bort försvinner den från övningarna, men övningarna finns kvar. Varje kategori har en färg som admin kan byta.
 
 Övningsbanken innehåller både videoövningar och Svenska Skidförbundets 21 **metodiska banor** ur
 Ledarguiden (filtret *Metodiska banor*). En bana visar skiss, ålder, nivå, fokus, hur banan sätts, uppgift,
@@ -143,5 +144,5 @@ Ge dem namn under *Övningar → Namnge övningen*.
 | GET | `/api/templates` | tränare, admin |
 | POST, PUT, DELETE | `/api/templates[/{id}]` | admin |
 | GET | `/api/categories` | alla |
-| POST, PUT, DELETE | `/api/categories[/{id}]` (PUT utan id = ny ordning) | admin |
-| GET, POST, PUT, DELETE | `/api/users[/{användarnamn}]` | admin |
+| POST, PUT, DELETE | `/api/categories[/{id}]` (PUT utan id = ny ordning) | tränare, gruppadmin, admin |
+| GET, POST, PUT, DELETE | `/api/users[/{användarnamn}]` | admin; gruppadmin för tränare i sina grupper |

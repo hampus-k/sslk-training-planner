@@ -11,7 +11,7 @@ import { useAuth } from '../lib/auth';
 
 /** Övningsbanken. Alla kan titta; tränare kan lägga till och ändra. */
 export function ExercisesPage() {
-  const { isCoach, isAdmin } = useAuth();
+  const { isCoach } = useAuth();
   const categories = useCategories();
   const [list, setList] = useState<Exercise[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function ExercisesPage() {
       <div className="toolbar">
         <h1 className="page-title">Övningsbank</h1>
         <span className="toolbar-actions">
-          {isAdmin && <Link className="btn btn-ghost" to="/ovningar/kategorier">Kategorier</Link>}
+          {isCoach && <Link className="btn btn-ghost" to="/ovningar/kategorier">Kategorier</Link>}
           {isCoach && <button className="btn btn-primary" onClick={() => startEdit('new')}>Ny övning</button>}
         </span>
       </div>

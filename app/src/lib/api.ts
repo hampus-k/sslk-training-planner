@@ -209,7 +209,7 @@ export interface MyVideo {
   for: string[];
 }
 
-export type Role = 'admin' | 'tranare';
+export type Role = 'admin' | 'gruppadmin' | 'tranare';
 
 export interface UserInfo {
   username: string;
