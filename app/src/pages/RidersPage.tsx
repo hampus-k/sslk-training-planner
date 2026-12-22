@@ -46,10 +46,10 @@ export function RidersPage() {
 
   const share = async (r: Rider) => {
     const url = riderLink(r);
-    const text = `Hej ${r.name}! Här är din personliga länk till SSLK Pass. Öppna den i telefonen så ser du dina filmer från träningen. Dela inte länken med någon annan.`;
+    const text = `Hej ${r.name}! Här är din personliga länk till SSLK Coachen. Öppna den i telefonen så ser du dina filmer från träningen. Dela inte länken med någon annan.`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'SSLK Pass', text, url });
+        await navigator.share({ title: 'SSLK Coachen', text, url });
         return;
       } catch {
         /* avbrutet – kopiera i stället */

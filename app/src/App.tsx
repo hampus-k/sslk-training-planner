@@ -40,7 +40,7 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <NavLink to={passLink} className="brand"><Logo /><span>SSLK PASS</span></NavLink>
+          <NavLink to={passLink} className="brand"><Logo /><span>SSLK COACHEN</span></NavLink>
           <nav className="topnav" aria-label="Huvudmeny">
             {NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
           </nav>

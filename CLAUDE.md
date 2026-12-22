@@ -1,4 +1,4 @@
-# SSLK Pass – bakgrund för Claude
+# SSLK Coachen – bakgrund för Claude
 
 Träningsplanering för **Sundsvalls slalomklubb (SSLK)**, alpint, grupperna **U8, U10, U12, U14, U16**.
 Ägaren är tränare i klubben och skriver på svenska. Appen och all text i den är på svenska; svara på svenska.

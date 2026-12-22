@@ -1,4 +1,4 @@
-// SSLK Pass – server. Startas med `npm start` lokalt och av iisnode i Azure App Service.
+// SSLK Coachen – server. Startas med `npm start` lokalt och av iisnode i Azure App Service.
 //
 // Miljövariabler:
 //   PORT              port eller (iisnode) namngiven pipe. Standard 8080.
@@ -62,7 +62,7 @@ const server = createServer(async (req, res) => {
 
 const port = process.env.PORT ?? '8080';
 server.listen(/^\d+$/.test(port) ? Number(port) : port, () => {
-  console.log(`SSLK Pass kör på ${/^\d+$/.test(port) ? `http://localhost:${port}` : port}`);
+  console.log(`SSLK Coachen kör på ${/^\d+$/.test(port) ? `http://localhost:${port}` : port}`);
   console.log(`Data: ${dataDir}${webRoot ? '' : '  (webbappen saknas – kör npm run build)'}`);
 });
 
