@@ -1,7 +1,7 @@
 {
   "name": "sslk-pass",
   "private": true,
-  "description": "SSLK Pass – träningsplanering för Sundsvalls slalomklubb",
+  "description": "SSLK Coachen – träningsplanering för Sundsvalls slalomklubb",
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {

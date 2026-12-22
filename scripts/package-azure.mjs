@@ -66,7 +66,7 @@ writeFileSync(join(out, 'web.config'), `<?xml version="1.0" encoding="utf-8"?>
 </configuration>
 `);
 
-writeFileSync(join(out, 'VERSION.txt'), `SSLK Pass\nByggd ${new Date().toISOString()}\n`);
+writeFileSync(join(out, 'VERSION.txt'), `SSLK Coachen\nByggd ${new Date().toISOString()}\n`);
 
 // Zip utan toppmapp: App Service packar upp den direkt i wwwroot.
 const files = {};

@@ -1,4 +1,4 @@
-# SSLK Pass
+# SSLK Coachen
 
 Träningsplanering för Sundsvalls slalomklubb, U8–U16.
 
