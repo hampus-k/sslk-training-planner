@@ -16,6 +16,7 @@ import {
   type CurrentUser,
   type User,
 } from './auth.js';
+import { addAnalysisRoutes, unlinkSessionAnalyses } from './analyses.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
 import { byOrder, nextCategoryColor, parseCategoryColor, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
@@ -183,6 +184,7 @@ export function createRouter(): Router {
     if (!canManage(me, old.groups)) throw denyGroups(me);
     ctx.store.sessions.remove(old.id);
     unlinkSession(ctx.store, old.id);
+    unlinkSessionAnalyses(ctx.store, old.id);
     return { status: 204 };
   });
 
@@ -315,6 +317,7 @@ export function createRouter(): Router {
   });
 
   addRiderRoutes(r);
+  addAnalysisRoutes(r);
 
   return r;
 }

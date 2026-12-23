@@ -3,12 +3,14 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { PastSessions } from '../components/PastSessions';
 import { SessionView } from '../components/SessionView';
+import { AnalysisCard } from '../components/AnalysisCard';
+import { CoachAnalyses } from '../components/CoachAnalyses';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
 import { useAuth } from '../lib/auth';
 import { useRefresh } from '../lib/useRefresh';
 import { TrashIcon, useVideoDelete } from '../lib/useVideoDelete';
-import { api, GROUPS, type Exercise, type Group, type MyVideo, type Session, type Video } from '../lib/api';
+import { api, GROUPS, type Exercise, type Group, type MyAnalysis, type MyVideo, type Session, type Video } from '../lib/api';
 import { isUpcoming, nearestSession, nowInSweden, seasonStartDate, stripSessions } from '../lib/dates';
 import { coachGroup, groupFromPath, useGroup } from '../lib/useGroup';
 
@@ -45,10 +47,16 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   // Inloggad åkare (personlig länk): egna filmer visas under passet. Utan inloggning: som förut.
   const { riders } = useRiders();
   const [myVideos, setMyVideos] = useState<MyVideo[]>([]);
+  const [myAnalyses, setMyAnalyses] = useState<MyAnalysis[]>([]);
   const riderIds = riders.map((r) => r.id).join(',');
   useEffect(() => {
-    if (!riderIds) return setMyVideos([]);
+    if (!riderIds) {
+      setMyVideos([]);
+      setMyAnalyses([]);
+      return;
+    }
     api.myVideos().then(setMyVideos).catch(() => undefined);
+    api.myAnalyses().then(setMyAnalyses).catch(() => undefined);
   }, [riderIds, refresh]);
 
   // Inloggad tränare/admin: alla filmer från passet (i tränarens grupper), med vilka som ser dem.
@@ -133,7 +141,9 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
         )}
         {selected && <SessionView session={selected} exercises={exercises} isNext={selected.id === next?.id} />}
         {selected && !isCoach && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
+        {selected && !isCoach && <SessionAnalyses list={myAnalyses.filter((a) => a.sessionId === selected.id)} showFor={riders.length > 1} />}
         {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} onHide={(id) => setCoachVideos((l) => l.filter((v) => v.id !== id))} onReload={loadCoachVideos} />}
+        {selected && isCoach && <CoachAnalyses refresh={refresh} sessionId={selected.id} names={riderNames} />}
       </main>
       {showPast && sessions && (
         <PastSessions
@@ -146,6 +156,19 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
         />
       )}
     </>
+  );
+}
+
+/** Den inloggade åkarens bilder från passet, med tränarens streck och kommentar. */
+function SessionAnalyses({ list, showFor }: { list: MyAnalysis[]; showFor: boolean }) {
+  if (list.length === 0) return null;
+  return (
+    <section className="my-videos">
+      <h2 className="section-title">BILDER FRÅN TRÄNAREN · {list.length}</h2>
+      <div className="exercise-list analysis-list">
+        {list.map((a) => <AnalysisCard key={a.id} a={a} meta={showFor ? a.for.join(', ') : undefined} />)}
+      </div>
+    </section>
   );
 }
 
@@ -193,6 +216,7 @@ function CoachSessionVideos({ sessionId, videos, names, onHide, onReload }: {
               <p className="small">Ses av: {[...v.groups.map((g) => `hela ${g}`), ...v.riderIds.map((id) => names.get(id) ?? '?')].join(', ')}</p>
               <div className="video-actions">
                 <Link className="small" to={`/tranare/filmer?pass=${sessionId}`}>Ändra filmer</Link>
+                <Link className="small" to={`/tranare/bildanalys/ny?pass=${sessionId}&film=${v.id}`}>Bildanalys</Link>
                 <button type="button" className="video-remove" onClick={() => del.remove(v)}>
                   <TrashIcon /> Ta bort
                 </button>

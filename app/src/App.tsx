@@ -4,6 +4,7 @@ import { useRiders } from './lib/rider';
 import { MyVideosPage } from './pages/MyVideosPage';
 import { RiderLinkPage } from './pages/RiderLinkPage';
 import { RidersPage } from './pages/RidersPage';
+import { AnalysisPage } from './pages/AnalysisPage';
 import { VideosPage } from './pages/VideosPage';
 import { CoachPage } from './pages/CoachPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -57,6 +58,7 @@ export function App() {
         <Route path="/tranare/mallar" element={<TemplatesPage />} />
         <Route path="/tranare/akare" element={<RidersPage />} />
         <Route path="/tranare/filmer" element={<VideosPage />} />
+        <Route path="/tranare/bildanalys/:id" element={<AnalysisPage />} />
         <Route path="/mina-filmer" element={<MyVideosPage />} />
         <Route path="/a/:key" element={<RiderLinkPage />} />
         <Route path="/tranare/mallar/:id" element={<TemplateEditor />} />

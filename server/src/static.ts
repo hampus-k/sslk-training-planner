@@ -24,6 +24,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
     'font-src https://fonts.gstatic.com',
     "img-src 'self' data: https://i.ytimg.com https://cms.kunskapsarenan.se",
     'frame-src https://www.youtube-nocookie.com https://www.instagram.com',
+    // Tränarens egen film öppnas lokalt i webbläsaren (bildanalys)
+    "media-src 'self' blob:",
     "connect-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",

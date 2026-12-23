@@ -29,6 +29,8 @@ export interface Ctx {
 export interface Reply {
   status?: number;
   body?: unknown;
+  /** Binärt svar i stället för JSON (sätt Content-Type i headers) */
+  raw?: Uint8Array;
   headers?: Record<string, string>;
 }
 
@@ -134,6 +136,10 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 export function send(res: ServerResponse, reply: Reply): void {
   const status = reply.status ?? 200;
   const headers: Record<string, string> = { 'Cache-Control': 'no-store', ...reply.headers };
+  if (reply.raw) {
+    res.writeHead(status, headers).end(reply.raw);
+    return;
+  }
   if (reply.body === undefined || status === 204) {
     res.writeHead(status, headers).end();
     return;

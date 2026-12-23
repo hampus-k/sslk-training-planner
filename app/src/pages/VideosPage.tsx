@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { CoachAnalyses } from '../components/CoachAnalyses';
 import { LoginForm } from '../components/LoginForm';
 import { Thumb } from '../components/VideoEmbed';
 import { api, type Group, type Rider, type Session, type Video, type VideoInput } from '../lib/api';
@@ -12,6 +13,7 @@ export function VideosPage() {
   const auth = useAuth();
   const [params] = useSearchParams();
   const passFilter = params.get('pass') ?? '';
+  const showAnalyses = params.get('vy') === 'bilder';
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [riders, setRiders] = useState<Rider[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -41,8 +43,13 @@ export function VideosPage() {
       <div className="toolbar">
         <Link to={passFilter ? `/tranare/pass/${passFilter}` : '/tranare'} className="btn btn-ghost btn-small">← {passFilter ? 'Passet' : 'Pass'}</Link>
         <h1 className="page-title">Filmer</h1>
-        {!editing && <button className="btn btn-primary" onClick={() => setEditing('new')}>Ny film</button>}
+        {!editing && !showAnalyses && <button className="btn btn-primary" onClick={() => setEditing('new')}>Ny film</button>}
       </div>
+      <nav className="coach-nav view-tabs" aria-label="Filmer eller bildanalyser">
+        <Link to="/tranare/filmer" aria-current={showAnalyses ? undefined : 'page'}>Filmer</Link>
+        <Link to="/tranare/filmer?vy=bilder" aria-current={showAnalyses ? 'page' : undefined}>Bildanalyser</Link>
+      </nav>
+      {showAnalyses ? <CoachAnalyses names={riderName} /> : <>
       <p className="muted small">
         Ladda upp filmen som <strong>olistad</strong> på YouTube och klistra in länken här. Bara de åkare du väljer ser filmen
         (när de loggat in med sin personliga länk). <Link to="/tranare/akare">Hantera åkare</Link>
@@ -88,6 +95,7 @@ export function VideosPage() {
           );
         })}
       </ul>
+      </>}
       {del.undoBar}
     </main>
   );
