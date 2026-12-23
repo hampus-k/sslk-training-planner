@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnalysisCard } from '../components/AnalysisCard';
+import { AnalysisCard, FilmAnalyses, withoutFilm } from '../components/AnalysisCard';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { api, type MyAnalysis, type MyVideo } from '../lib/api';
 import { longDate } from '../lib/dates';
@@ -40,6 +40,7 @@ export function MyVideosPage() {
   };
 
   const group = riders[0].group;
+  const loose = withoutFilm(analyses, videos ?? []);
 
   return (
     <main className="page">
@@ -63,11 +64,11 @@ export function MyVideosPage() {
           <p>När tränarna lägger upp filmer där du är med syns de här.</p>
         </div>
       )}
-      {analyses.length > 0 && (
+      {videos && loose.length > 0 && (
         <>
-          <h2 className="section-title">BILDER FRÅN TRÄNAREN · {analyses.length}</h2>
+          <h2 className="section-title">ÅKARANALYSER · {loose.length}</h2>
           <div className="exercise-list analysis-list">
-            {analyses.map((a) => (
+            {loose.map((a) => (
               <AnalysisCard key={a.id} a={a} meta={`${longDate(a.date)}${riders.length > 1 ? ` · ${a.for.join(', ')}` : ''}`}>
                 {a.sessionId && <Link className="small" to={`${groupPath(group)}?pass=${a.sessionId}`}>Passet: {a.sessionTitle}</Link>}
               </AnalysisCard>
@@ -76,7 +77,7 @@ export function MyVideosPage() {
           {!!videos?.length && <h2 className="section-title">FILMER · {videos.length}</h2>}
         </>
       )}
-      <div className="exercise-list">
+      <div className="exercise-list analysis-list">
         {videos?.map((v) => (
           <article key={v.id} className="card exercise">
             <VideoEmbed youtubeId={v.youtubeId} title={v.title || 'Film'} />
@@ -87,6 +88,7 @@ export function MyVideosPage() {
                 <Link className="small" to={`${groupPath(group)}?pass=${v.sessionId}`}>Passet: {v.sessionTitle}</Link>
               )}
             </div>
+            <FilmAnalyses list={analyses.filter((a) => a.videoId === v.id)} filmTitle={v.title} />
           </article>
         ))}
       </div>

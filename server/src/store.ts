@@ -65,7 +65,7 @@ export class Store {
   readonly riders: Collection<Rider>;
   readonly videos: Collection<Video>;
   readonly categories: Collection<Category>;
-  /** Åkaranalyser. Skapas och tas bort med addAnalysis/removeAnalysis, så att bilden följer med. */
+  /** Åkaranalyser. Sparas och tas bort med putAnalysis/removeAnalysis, så att bilden följer med. */
   readonly analyses: Collection<Analysis>;
   /** Markeringar för engångsuppdateringar av innehåll */
   private readonly meta: Collection<{ id: string; at: string }>;
@@ -129,9 +129,10 @@ export class Store {
     }
   }
 
-  addAnalysis(a: Analysis, image: Uint8Array): void {
+  /** Utan image ändras inte bilden. */
+  putAnalysis(a: Analysis, image?: Uint8Array): void {
     this.transaction(() => {
-      this.db.prepare('INSERT INTO images (id, data) VALUES (?, ?)').run(a.id, image);
+      if (image) this.db.prepare('INSERT OR REPLACE INTO images (id, data) VALUES (?, ?)').run(a.id, image);
       this.analyses.put(a);
     });
   }

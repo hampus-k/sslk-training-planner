@@ -145,4 +145,7 @@ Ge dem namn under *Övningar → Namnge övningen*.
 | POST, PUT, DELETE | `/api/templates[/{id}]` | admin |
 | GET | `/api/categories` | alla |
 | POST, PUT, DELETE | `/api/categories[/{id}]` (PUT utan id = ny ordning) | tränare, gruppadmin, admin |
+| GET, POST, PUT, DELETE | `/api/analyses[/{id}]` (`videoId` kopplar till en film; `image` och `height` kan utelämnas, vid PUT ligger bilden då kvar) | tränare, gruppadmin, admin (egna grupper) |
+| GET | `/api/analyses/{id}/image` | valda åkare och tränare i deras grupper |
+| GET | `/api/rider/analyses` | åkare med personlig länk |
 | GET, POST, PUT, DELETE | `/api/users[/{användarnamn}]` | admin; gruppadmin för tränare i sina grupper |

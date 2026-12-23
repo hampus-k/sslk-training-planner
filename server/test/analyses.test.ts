@@ -108,3 +108,44 @@ test('åkaranalys: behörighet, åkarens vy och borttagning', async () => {
   assert.equal((await call('DELETE', `/api/analyses/${b.id}`, undefined, anna)).status, 204);
   assert.equal(store.getImage(b.id), null);
 });
+
+test('åkaranalys på en film: koppling, byte av bild och bara text', async () => {
+  const admin = (await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).cookie;
+  const rider = async (name: string) => (await call('POST', '/api/riders', { name, group: 'U12' }, admin)).body;
+  const [siri, olle] = [await rider('Siri'), await rider('Olle')];
+  const phone = (await call('POST', '/api/rider/login', { key: siri.key })).cookie;
+  const film = async (riderId: string) =>
+    (await call('POST', '/api/videos', { youtube: 'dQw4w9WgXcQ', title: 'Film', date: '2026-12-12', riderIds: [riderId], groups: [] }, admin)).body;
+  const [siris, olles] = [await film(siri.id), await film(olle.id)];
+  const input = { title: 'Film', note: 'Bra!', date: '2026-12-12', videoId: siris.id, riderIds: [siri.id], shapes: [] };
+  const mine = async () => (await call('GET', '/api/rider/analyses', undefined, phone)).body;
+
+  assert.equal((await call('POST', '/api/analyses', { ...input, videoId: 'saknas' }, admin)).status, 400);
+  assert.equal((await call('POST', '/api/analyses', { ...input, note: ' ' }, admin)).status, 400, 'varken bild eller text');
+
+  // Bara text
+  const a = (await call('POST', '/api/analyses', { ...input, shapes: [line] }, admin)).body;
+  assert.equal(a.height, undefined);
+  assert.deepEqual(a.shapes, [], 'inget att rita på');
+  assert.equal((await image(a.id, phone)).status, 404);
+  assert.equal((await mine())[0].videoId, siris.id);
+
+  // En bild läggs till och byts. Utan image ligger den kvar.
+  const put = (change: object) => call('PUT', `/api/analyses/${a.id}`, { ...input, ...change }, admin);
+  assert.equal((await put({ image: dataUrl(jpeg), height: 500 })).body.height, 500);
+  const jpeg2 = Buffer.concat([jpeg, Buffer.from([7])]);
+  assert.equal((await put({ image: dataUrl(jpeg2), height: 700 })).body.height, 700);
+  assert.equal((await put({ note: '' })).body.height, 700);
+  assert.deepEqual(Buffer.from(await (await image(a.id, phone)).arrayBuffer()), jpeg2);
+  assert.equal((await put({ image: 'data:text/html;base64,AAAA', height: 500 })).status, 400);
+
+  // En film som åkaren inte får se nämns inte
+  await put({ videoId: olles.id });
+  assert.equal((await mine())[0].videoId, undefined);
+
+  // Filmen tas bort: analysen finns kvar utan koppling
+  await put({});
+  await call('DELETE', `/api/videos/${siris.id}`, undefined, admin);
+  assert.equal(store.analyses.get(a.id)!.videoId, undefined);
+  assert.equal((await mine()).length, 1);
+});

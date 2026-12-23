@@ -157,8 +157,8 @@ export const api = {
   deleteVideo: (id: string) => request<void>('DELETE', `/api/videos/${encodeURIComponent(id)}`),
   myVideos: () => request<MyVideo[]>('GET', '/api/rider/videos'),
   analyses: () => request<Analysis[]>('GET', '/api/analyses'),
-  createAnalysis: (a: AnalysisInput & { image: string; height: number }) => request<Analysis>('POST', '/api/analyses', a),
-  updateAnalysis: (id: string, a: AnalysisInput) => request<Analysis>('PUT', `/api/analyses/${encodeURIComponent(id)}`, a),
+  createAnalysis: (a: AnalysisInput & { image?: string; height?: number }) => request<Analysis>('POST', '/api/analyses', a),
+  updateAnalysis: (id: string, a: AnalysisInput & { image?: string; height?: number }) => request<Analysis>('PUT', `/api/analyses/${encodeURIComponent(id)}`, a),
   deleteAnalysis: (id: string) => request<void>('DELETE', `/api/analyses/${encodeURIComponent(id)}`),
   myAnalyses: () => request<MyAnalysis[]>('GET', '/api/rider/analyses'),
   users: () => request<UserInfo[]>('GET', '/api/users'),
@@ -230,14 +230,16 @@ export interface AnalysisInput {
   note: string;
   date: string;
   sessionId?: string;
+  /** Filmen analysen hör till, om någon */
+  videoId?: string;
   riderIds: string[];
   shapes: Shape[];
 }
 
 export interface Analysis extends AnalysisInput {
   id: string;
-  /** Bildens höjd när bredden är 1000 */
-  height: number;
+  /** Bildens höjd när bredden är 1000. Saknas när analysen bara är text. */
+  height?: number;
   createdBy: string;
   createdAt: string;
 }
@@ -245,7 +247,7 @@ export interface Analysis extends AnalysisInput {
 /** Åkaranalys som en inloggad åkare ser. */
 export interface MyAnalysis extends Omit<AnalysisInput, 'riderIds'> {
   id: string;
-  height: number;
+  height?: number;
   sessionTitle?: string;
   for: string[];
 }

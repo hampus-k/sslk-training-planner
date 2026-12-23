@@ -28,7 +28,7 @@ export function AnalysisPage() {
         const old = analyses.find((a) => a.id === id);
         if (!isNew && !old) return setError('Åkaranalysen finns inte längre.');
         setData({ riders, sessions, film: videos.find((v) => v.id === filmId), old });
-        if (old) setPicture({ src: analysisImageUrl(old.id), height: old.height });
+        if (old?.height !== undefined) setPicture({ src: analysisImageUrl(old.id), height: old.height });
       })
       .catch((e: Error) => setError(e.message));
   }, [auth.isCoach, id, isNew, filmId]);
@@ -43,6 +43,7 @@ export function AnalysisPage() {
     note: '',
     date: data?.sessions.find((s) => s.id === sessionId)?.date ?? data?.film?.date ?? nowInSweden().date,
     sessionId,
+    videoId: data?.film?.id,
     riderIds: data?.film?.riderIds ?? [],
     shapes: [],
   };
@@ -61,8 +62,8 @@ export function AnalysisPage() {
       </div>
       {error && <p className="alert">{error}</p>}
       {!data && !error && <p className="muted">Laddar…</p>}
-      {data && !picture && <AnalysisSource onDone={setPicture} />}
-      {data && picture && (
+      {data && !data.old && !picture && <AnalysisSource onDone={setPicture} />}
+      {data && (data.old || picture) && (
         <AnalysisForm
           picture={picture}
           initial={initial}

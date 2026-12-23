@@ -7,7 +7,8 @@ import { AnalysisDrawing } from './AnalysisDrawing';
 export type AnalysisFields = Omit<AnalysisInput, 'shapes'>;
 
 interface Props {
-  picture: Picture;
+  /** Saknas när analysen bara är text. */
+  picture: Picture | null;
   initial: AnalysisFields & { shapes: Shape[] };
   riders: RiderInfo[];
   sessions: Session[];
@@ -51,13 +52,13 @@ export function AnalysisForm({ picture, initial, riders, sessions, onSave, onCan
 
   return (
     <form className="analysis-editor" onSubmit={submit}>
-      <div className="card analysis-draw-card"><AnalysisDrawing picture={picture} shapes={shapes} onChange={setShapes} /></div>
+      {picture && <div className="card analysis-draw-card"><AnalysisDrawing picture={picture} shapes={shapes} onChange={setShapes} /></div>}
       <div className="card form">
         <label>Kommentar till åkaren
-          <textarea rows={4} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="t.ex. Bra tryck på ytterskidan! Prova att …" />
+          <textarea rows={4} required={!picture} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="t.ex. Bra tryck på ytterskidan! Prova att …" />
         </label>
         <fieldset>
-          <legend>Vilka åkare får se bilden?</legend>
+          <legend>Vilka åkare får se analysen?</legend>
           {ridersByGroup.length === 0 && <p className="muted small">Inga åkare än. Lägg till dem under Åkare först.</p>}
           {ridersByGroup.map(([g, list]) => (
             <div key={g} className="rider-pick">

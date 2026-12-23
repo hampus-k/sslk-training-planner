@@ -5,11 +5,11 @@ const UNDO_MS = 10000;
 
 /**
  * Ta bort en film direkt och visa "Ångra" en stund (filmen läggs då tillbaka med
- * samma åkare, grupper och pass). hide tar bort filmen ur listan på skärmen direkt;
+ * samma åkare, grupper, pass och åkaranalyser). hide tar bort filmen ur listan på skärmen direkt;
  * reload hämtar om listan från servern.
  */
 export function useVideoDelete(hide: (id: string) => void, reload: () => void) {
-  const [removed, setRemoved] = useState<Video | null>(null);
+  const [removed, setRemoved] = useState<{ v: Video; analysisIds: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -22,8 +22,10 @@ export function useVideoDelete(hide: (id: string) => void, reload: () => void) {
     setError(null);
     hide(v.id);
     try {
+      // Analyserna tappar kopplingen när filmen tas bort. Ångra kopplar dem till den nya filmen.
+      const analysisIds = (await api.analyses()).filter((a) => a.videoId === v.id).map((a) => a.id);
       await api.deleteVideo(v.id);
-      setRemoved(v);
+      setRemoved({ v, analysisIds });
     } catch (e) {
       setError((e as Error).message);
       reload();
@@ -32,10 +34,14 @@ export function useVideoDelete(hide: (id: string) => void, reload: () => void) {
 
   const undo = async () => {
     if (!removed) return;
-    const v = removed;
+    const { v, analysisIds } = removed;
     setRemoved(null);
     try {
-      await api.createVideo({ youtube: v.youtubeId, title: v.title, date: v.date, sessionId: v.sessionId, riderIds: v.riderIds, groups: v.groups });
+      const film = await api.createVideo({ youtube: v.youtubeId, title: v.title, date: v.date, sessionId: v.sessionId, riderIds: v.riderIds, groups: v.groups });
+      if (analysisIds.length > 0) {
+        const linked = (await api.analyses()).filter((a) => analysisIds.includes(a.id));
+        await Promise.all(linked.map(({ height: _, ...a }) => api.updateAnalysis(a.id, { ...a, videoId: film.id })));
+      }
     } catch (e) {
       setError((e as Error).message);
     }
@@ -44,7 +50,7 @@ export function useVideoDelete(hide: (id: string) => void, reload: () => void) {
 
   const undoBar = removed && (
     <div className="undo-bar" role="status">
-      <span>Filmen <strong>{removed.title || 'utan titel'}</strong> är borttagen.</span>
+      <span>Filmen <strong>{removed.v.title || 'utan titel'}</strong> är borttagen.</span>
       <button type="button" onClick={undo}>Ångra</button>
     </div>
   );

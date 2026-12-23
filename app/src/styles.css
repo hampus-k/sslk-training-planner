@@ -405,6 +405,8 @@ textarea { resize: vertical; line-height: 1.45; }
 .analysis-frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .analysis-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .analysis-list { align-items: start; }
+.film-analysis { border-top: 1px solid var(--line); }
+.film-analysis h4 { margin: 0; font-size: 16px; color: var(--navy); }
 .view-tabs a[aria-current] { background: var(--card); box-shadow: var(--shadow); }
 
 .source-pick { cursor: pointer; padding: 16px; border: 2px dashed var(--navy); border-radius: 14px; font-weight: 400; }

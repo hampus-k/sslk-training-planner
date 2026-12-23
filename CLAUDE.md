@@ -37,6 +37,8 @@ Behörigheter kontrolleras alltid på servern (`server/src/auth.ts`, `routes.ts`
   Åkarnas API får aldrig avslöja andra åkares namn. Ta bort film = direkt med *Ångra* i 10 s.
 - **Åkaranalys**: stillbild ur en lokal film eller en skärmdump (aldrig ur YouTube-spelaren), med streck och kommentar.
   Bilden lagras i databasen (tabellen `images`), strecken som koordinater. Delas bara med valda åkare, aldrig hela grupper.
+  Hör analysen till en film visas den under filmen hos åkaren. Appen AlpineCam skickar analyser via samma API, med strecken
+  inritade i bilden eller med bara text. Den synken är enkelriktad: ändringar här kan skrivas över av AlpineCam.
 - **Tävlingslik bana** (0–100 % per pass) visas bara för tränare, aldrig för åkare. Totalen per grupp viktas på
   passens längd; säsong = 1 augusti–31 juli.
 - **Kategorier** är data (inte kod), med färg; alla tränare får hantera dem.

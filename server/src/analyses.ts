@@ -3,11 +3,13 @@
 // Bilden (JPEG, förminskad i telefonen) ligger i en egen tabell. Strecken sparas som
 // koordinater, skilda från bilden, så att de går att ändra i efterhand.
 // En åkaranalys delas bara med utvalda åkare, aldrig med en hel grupp.
+// Den kan höra till en film och visas då under den. AlpineCam skickar sina analyser hit,
+// med strecken redan inritade i bilden, och ibland med bara text.
 import { randomUUID } from 'node:crypto';
 import { canManage, inMyGroups, type CurrentUser } from './auth.js';
 import { HttpError, type Router } from './http.js';
 import { isValidId, ValidationError, type Group } from './model.js';
-import { ridersFromRequest, type Rider } from './riders.js';
+import { ridersFromRequest, visibleTo, type Rider } from './riders.js';
 import type { Store } from './store.js';
 
 const SHAPE_TYPES = ['line', 'arrow', 'circle'] as const;
@@ -32,9 +34,11 @@ export interface Analysis {
   note: string;
   date: string;
   sessionId?: string;
+  /** Filmen analysen hör till, om någon */
+  videoId?: string;
   riderIds: string[];
-  /** Bildens höjd när bredden är 1000 */
-  height: number;
+  /** Bildens höjd när bredden är 1000. Saknas när analysen bara är text. */
+  height?: number;
   shapes: Shape[];
   createdBy: string;
   createdAt: string;
@@ -71,12 +75,17 @@ export function parseAnalysis(b: Record<string, unknown>, store: Store): Omit<An
     if (typeof b.sessionId !== 'string' || !isValidId(b.sessionId) || !store.sessions.get(b.sessionId)) throw new ValidationError('Passet finns inte');
     sessionId = b.sessionId;
   }
+  let videoId: string | undefined;
+  if (b.videoId) {
+    if (typeof b.videoId !== 'string' || !isValidId(b.videoId) || !store.videos.get(b.videoId)) throw new ValidationError('Filmen finns inte');
+    videoId = b.videoId;
+  }
   const riderIds = Array.isArray(b.riderIds) ? [...new Set(b.riderIds)] : [];
-  if (riderIds.length === 0) throw new ValidationError('Välj vilka åkare som ska se bilden');
+  if (riderIds.length === 0) throw new ValidationError('Välj vilka åkare som ska se analysen');
   if (riderIds.length > 100 || !riderIds.every((id) => typeof id === 'string' && store.riders.get(id))) throw new ValidationError('Okänd åkare');
   const shapes = Array.isArray(b.shapes) ? b.shapes : [];
   if (shapes.length > MAX_SHAPES) throw new ValidationError(`Högst ${MAX_SHAPES} markeringar per bild`);
-  return { title: text(b.title, 'Rubrik', 100), note: text(b.note, 'Kommentar', 1000), date, sessionId, riderIds: riderIds as string[], shapes: shapes.map(parseShape) };
+  return { title: text(b.title, 'Rubrik', 100), note: text(b.note, 'Kommentar', 1000), date, sessionId, videoId, riderIds: riderIds as string[], shapes: shapes.map(parseShape) };
 }
 
 /** Bilden skickas som base64 (JPEG). */
@@ -93,6 +102,19 @@ function parseHeight(v: unknown): number {
   return Math.round(v);
 }
 
+/** Bild och höjd ur anropet, eller null om ingen bild skickades. */
+function parsePicture(b: Record<string, unknown>): { image: Buffer; height: number } | null {
+  if (b.image === undefined || b.image === null) return null;
+  return { image: parseImage(b.image), height: parseHeight(b.height) };
+}
+
+/** Utan bild måste det finnas en kommentar, och det finns inget att rita på. */
+function checkContent(a: Analysis): void {
+  if (a.height !== undefined) return;
+  if (!a.note) throw new ValidationError('Lägg till en bild eller en kommentar');
+  a.shapes = [];
+}
+
 const groupsOf = (a: Pick<Analysis, 'riderIds'>, store: Store): Group[] => [
   ...new Set(a.riderIds.map((id) => store.riders.get(id)?.group).filter((g): g is Group => !!g)),
 ];
@@ -102,6 +124,7 @@ const byDateDesc = (a: Analysis, b: Analysis) => b.date.localeCompare(a.date) ||
 /** Det åkaren får veta: aldrig vilka andra åkare som ser bilden. */
 function riderAnalysis(a: Analysis, mine: Rider[], store: Store) {
   const session = a.sessionId ? store.sessions.get(a.sessionId) : null;
+  const video = a.videoId ? store.videos.get(a.videoId) : null;
   return {
     id: a.id,
     title: a.title,
@@ -111,6 +134,7 @@ function riderAnalysis(a: Analysis, mine: Rider[], store: Store) {
     shapes: a.shapes,
     sessionId: session?.published ? session.id : undefined,
     sessionTitle: session?.published ? session.title : undefined,
+    videoId: video && visibleTo(video, mine) ? video.id : undefined,
     for: mine.filter((r) => a.riderIds.includes(r.id)).map((r) => r.name),
   };
 }
@@ -120,6 +144,15 @@ export function unlinkSessionAnalyses(store: Store, sessionId: string): void {
   for (const a of store.analyses.list()) {
     if (a.sessionId !== sessionId) continue;
     delete a.sessionId;
+    store.analyses.put(a);
+  }
+}
+
+/** När en film tas bort ligger åkaranalyserna kvar, men utan koppling till filmen. */
+export function unlinkVideoAnalyses(store: Store, videoId: string): void {
+  for (const a of store.analyses.list()) {
+    if (a.videoId !== videoId) continue;
+    delete a.videoId;
     store.analyses.put(a);
   }
 }
@@ -168,19 +201,24 @@ export function addAnalysisRoutes(r: Router): void {
     const b = await ctx.body();
     const data = parseAnalysis(b, ctx.store);
     if (!canManage(me, groupsOf(data, ctx.store))) throw denied();
-    const a: Analysis = { ...data, id: randomUUID(), height: parseHeight(b.height), createdBy: me.username, createdAt: new Date().toISOString() };
-    ctx.store.addAnalysis(a, parseImage(b.image));
+    const picture = parsePicture(b);
+    const a: Analysis = { ...data, id: randomUUID(), height: picture?.height, createdBy: me.username, createdAt: new Date().toISOString() };
+    checkContent(a);
+    ctx.store.putAnalysis(a, picture?.image);
     return { status: 201, body: a };
   });
 
-  // Bilden går inte att byta, men allt annat går att ändra.
+  // Utan image i anropet ligger den gamla bilden kvar.
   r.add('PUT', '/api/analyses/{id}', async (ctx) => {
     const me = ctx.requireUser();
     const old = find(ctx.store, ctx.params.id);
-    const data = parseAnalysis(await ctx.body(), ctx.store);
+    const b = await ctx.body();
+    const data = parseAnalysis(b, ctx.store);
     if (!canManage(me, groupsOf(old, ctx.store)) || !canManage(me, groupsOf(data, ctx.store))) throw denied();
-    const a: Analysis = { ...old, ...data };
-    ctx.store.analyses.put(a);
+    const picture = parsePicture(b);
+    const a: Analysis = { ...old, ...data, height: picture?.height ?? old.height };
+    checkContent(a);
+    ctx.store.putAnalysis(a, picture?.image);
     return { body: a };
   });
 

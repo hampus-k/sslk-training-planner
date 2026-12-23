@@ -9,7 +9,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { canManage, cookieAttrs, inMyGroups, readSigned, signData, tokenFromRequest, type CurrentUser } from './auth.js';
-import { removeRiderFromAnalyses } from './analyses.js';
+import { removeRiderFromAnalyses, unlinkVideoAnalyses } from './analyses.js';
 import { HttpError, type Router } from './http.js';
 import { GROUPS, isValidId, parseGroups, parseYoutubeId, ValidationError, type Group } from './model.js';
 import type { Store } from './store.js';
@@ -141,7 +141,7 @@ function riderVideo(v: Video, mine: Rider[], store: Store) {
   };
 }
 
-const visibleTo = (v: Video, riders: Rider[]) => riders.some((r) => v.riderIds.includes(r.id) || v.groups.includes(r.group));
+export const visibleTo = (v: Video, riders: Rider[]) => riders.some((r) => v.riderIds.includes(r.id) || v.groups.includes(r.group));
 const byDateDesc = (a: Video, b: Video) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const notFound = (what: string) => new HttpError(404, `${what} finns inte`);
@@ -250,8 +250,10 @@ export function addRiderRoutes(r: Router): void {
     for (const v of ctx.store.videos.list()) {
       if (!v.riderIds.includes(rider.id)) continue;
       v.riderIds = v.riderIds.filter((x) => x !== rider.id);
-      if (v.riderIds.length === 0 && v.groups.length === 0) ctx.store.videos.remove(v.id);
-      else ctx.store.videos.put(v);
+      if (v.riderIds.length === 0 && v.groups.length === 0) {
+        unlinkVideoAnalyses(ctx.store, v.id);
+        ctx.store.videos.remove(v.id);
+      } else ctx.store.videos.put(v);
     }
     removeRiderFromAnalyses(ctx.store, rider.id);
     return { status: 204 };
@@ -293,6 +295,7 @@ export function addRiderRoutes(r: Router): void {
     const old = isValidId(ctx.params.id) ? ctx.store.videos.get(ctx.params.id) : null;
     if (!old) throw notFound('Filmen');
     if (!canManage(me, videoGroups(old, ctx.store))) throw denyGroups(me);
+    unlinkVideoAnalyses(ctx.store, old.id);
     ctx.store.videos.remove(old.id);
     return { status: 204 };
   });

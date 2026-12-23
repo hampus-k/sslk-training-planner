@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DateStrip } from '../components/DateStrip';
 import { PastSessions } from '../components/PastSessions';
 import { SessionView } from '../components/SessionView';
-import { AnalysisCard } from '../components/AnalysisCard';
+import { AnalysisCard, FilmAnalyses, withoutFilm } from '../components/AnalysisCard';
 import { CoachAnalyses } from '../components/CoachAnalyses';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { useRiders } from '../lib/rider';
@@ -99,6 +99,8 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   }, [sessions]);
   const selected = sessions?.find((s) => s.id === params.get('pass')) ?? fallback;
 
+  const sessionVideos = myVideos.filter((v) => v.sessionId === selected?.id);
+
   const select = (id: string) => setParams(id === fallback?.id ? {} : { pass: id }, { replace: true });
 
   // Datumraden: kommande pass och det senaste passerade. Äldre pass finns i listan Tidigare.
@@ -140,10 +142,10 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
           </div>
         )}
         {selected && <SessionView session={selected} exercises={exercises} isNext={selected.id === next?.id} />}
-        {selected && !isCoach && <SessionVideos videos={myVideos.filter((v) => v.sessionId === selected.id)} showFor={riders.length > 1} />}
-        {selected && !isCoach && <SessionAnalyses list={myAnalyses.filter((a) => a.sessionId === selected.id)} showFor={riders.length > 1} />}
+        {selected && !isCoach && <SessionVideos videos={sessionVideos} analyses={myAnalyses} showFor={riders.length > 1} />}
+        {selected && !isCoach && <SessionAnalyses list={withoutFilm(myAnalyses.filter((a) => a.sessionId === selected.id), sessionVideos)} showFor={riders.length > 1} />}
         {selected && isCoach && <CoachSessionVideos sessionId={selected.id} videos={coachVideos.filter((v) => v.sessionId === selected.id)} names={riderNames} onHide={(id) => setCoachVideos((l) => l.filter((v) => v.id !== id))} onReload={loadCoachVideos} />}
-        {selected && isCoach && <CoachAnalyses refresh={refresh} sessionId={selected.id} names={riderNames} />}
+        {selected && isCoach && <CoachAnalyses refresh={refresh} sessionId={selected.id} names={riderNames} films={coachVideos} />}
       </main>
       {showPast && sessions && (
         <PastSessions
@@ -159,12 +161,12 @@ export function RiderPage({ lockedGroup }: { lockedGroup?: Group }) {
   );
 }
 
-/** Den inloggade åkarens bilder från passet, med tränarens streck och kommentar. */
+/** Den inloggade åkarens analyser från passet som inte hör till någon av filmerna. */
 function SessionAnalyses({ list, showFor }: { list: MyAnalysis[]; showFor: boolean }) {
   if (list.length === 0) return null;
   return (
     <section className="my-videos">
-      <h2 className="section-title">BILDER FRÅN TRÄNAREN · {list.length}</h2>
+      <h2 className="section-title">ÅKARANALYSER · {list.length}</h2>
       <div className="exercise-list analysis-list">
         {list.map((a) => <AnalysisCard key={a.id} a={a} meta={showFor ? a.for.join(', ') : undefined} />)}
       </div>
@@ -172,13 +174,13 @@ function SessionAnalyses({ list, showFor }: { list: MyAnalysis[]; showFor: boole
   );
 }
 
-/** Den inloggade åkarens filmer från passet. */
-function SessionVideos({ videos, showFor }: { videos: MyVideo[]; showFor: boolean }) {
+/** Den inloggade åkarens filmer från passet, med tränarens analys under. */
+function SessionVideos({ videos, analyses, showFor }: { videos: MyVideo[]; analyses: MyAnalysis[]; showFor: boolean }) {
   if (videos.length === 0) return null;
   return (
     <section className="my-videos">
       <h2 className="section-title">DINA FILMER FRÅN PASSET · {videos.length}</h2>
-      <div className="exercise-list">
+      <div className="exercise-list analysis-list">
         {videos.map((v) => (
           <article key={v.id} className="card exercise">
             <VideoEmbed youtubeId={v.youtubeId} title={v.title || 'Film'} />
@@ -186,6 +188,7 @@ function SessionVideos({ videos, showFor }: { videos: MyVideo[]; showFor: boolea
               <h3>{v.title || 'Film från passet'}</h3>
               {showFor && <p className="small">{v.for.join(', ')}</p>}
             </div>
+            <FilmAnalyses list={analyses.filter((a) => a.videoId === v.id)} filmTitle={v.title} />
           </article>
         ))}
       </div>

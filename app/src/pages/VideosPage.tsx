@@ -49,7 +49,7 @@ export function VideosPage() {
         <Link to="/tranare/filmer" aria-current={showAnalyses ? undefined : 'page'}>Filmer</Link>
         <Link to="/tranare/filmer?vy=bilder" aria-current={showAnalyses ? 'page' : undefined}>Åkaranalyser</Link>
       </nav>
-      {showAnalyses ? <CoachAnalyses names={riderName} /> : <>
+      {showAnalyses ? <CoachAnalyses names={riderName} films={videos ?? []} /> : <>
       <p className="muted small">
         Ladda upp filmen som <strong>olistad</strong> på YouTube och klistra in länken här. Bara de åkare du väljer ser filmen
         (när de loggat in med sin personliga länk). <Link to="/tranare/akare">Hantera åkare</Link>
