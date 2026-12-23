@@ -1,3 +1,5 @@
+import type { Shape } from './shapes';
+
 export const GROUPS = ['U8', 'U10', 'U12', 'U14', 'U16'] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -154,6 +156,11 @@ export const api = {
   updateVideo: (id: string, v: VideoInput) => request<Video>('PUT', `/api/videos/${encodeURIComponent(id)}`, v),
   deleteVideo: (id: string) => request<void>('DELETE', `/api/videos/${encodeURIComponent(id)}`),
   myVideos: () => request<MyVideo[]>('GET', '/api/rider/videos'),
+  analyses: () => request<Analysis[]>('GET', '/api/analyses'),
+  createAnalysis: (a: AnalysisInput & { image: string; height: number }) => request<Analysis>('POST', '/api/analyses', a),
+  updateAnalysis: (id: string, a: AnalysisInput) => request<Analysis>('PUT', `/api/analyses/${encodeURIComponent(id)}`, a),
+  deleteAnalysis: (id: string) => request<void>('DELETE', `/api/analyses/${encodeURIComponent(id)}`),
+  myAnalyses: () => request<MyAnalysis[]>('GET', '/api/rider/analyses'),
   users: () => request<UserInfo[]>('GET', '/api/users'),
   createUser: (u: { username: string; password: string; role: Role; groups: Group[] }) => request<UserInfo>('POST', '/api/users', u),
   updateUser: (username: string, u: { password?: string; role?: Role; groups?: Group[] }) =>
@@ -216,6 +223,34 @@ export interface MyVideo {
   sessionTitle?: string;
   for: string[];
 }
+
+/** Stillbild med markeringar och kommentar (tränarens vy). */
+export interface AnalysisInput {
+  title: string;
+  note: string;
+  date: string;
+  sessionId?: string;
+  riderIds: string[];
+  shapes: Shape[];
+}
+
+export interface Analysis extends AnalysisInput {
+  id: string;
+  /** Bildens höjd när bredden är 1000 */
+  height: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** Bildanalys som en inloggad åkare ser. */
+export interface MyAnalysis extends Omit<AnalysisInput, 'riderIds'> {
+  id: string;
+  height: number;
+  sessionTitle?: string;
+  for: string[];
+}
+
+export const analysisImageUrl = (id: string) => `/api/analyses/${encodeURIComponent(id)}/image`;
 
 export type Role = 'admin' | 'gruppadmin' | 'tranare';
 

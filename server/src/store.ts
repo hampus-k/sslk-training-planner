@@ -10,11 +10,12 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import type { Analysis } from './analyses.js';
 import type { User } from './auth.js';
 import { DEFAULT_CATEGORIES, nextCategoryColor, type Category, type Exercise, type Session, type Template } from './model.js';
 import type { Rider, Video } from './riders.js';
 
-type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video' | 'category';
+type Kind = 'session' | 'exercise' | 'template' | 'user' | 'meta' | 'rider' | 'video' | 'category' | 'analysis';
 
 class Collection<T> {
   private readonly listStmt: StatementSync;
@@ -64,6 +65,8 @@ export class Store {
   readonly riders: Collection<Rider>;
   readonly videos: Collection<Video>;
   readonly categories: Collection<Category>;
+  /** Bildanalyser. Skapas och tas bort med addAnalysis/removeAnalysis, så att bilden följer med. */
+  readonly analyses: Collection<Analysis>;
   /** Markeringar för engångsuppdateringar av innehåll */
   private readonly meta: Collection<{ id: string; at: string }>;
 
@@ -81,6 +84,10 @@ export class Store {
         data TEXT NOT NULL,
         PRIMARY KEY (kind, id)
       ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS images (
+        id   TEXT PRIMARY KEY,
+        data BLOB NOT NULL
+      );
     `);
     this.sessions = new Collection<Session>(this.db, 'session', (s) => s.id);
     this.exercises = new Collection<Exercise>(this.db, 'exercise', (e) => e.id);
@@ -90,6 +97,7 @@ export class Store {
     this.videos = new Collection<Video>(this.db, 'video', (v) => v.id);
     this.meta = new Collection<{ id: string; at: string }>(this.db, 'meta', (m) => m.id);
     this.categories = new Collection<Category>(this.db, 'category', (c) => c.id);
+    this.analyses = new Collection<Analysis>(this.db, 'analysis', (a) => a.id);
     // Standardkategorierna skapas en gång; det admin tar bort kommer inte tillbaka.
     if (!this.meta.get('kategorier-v1')) {
       for (const c of DEFAULT_CATEGORIES) if (!this.categories.get(c.id)) this.categories.put(c);
@@ -108,6 +116,36 @@ export class Store {
       }
       this.meta.put({ id: 'kategorifarger-v1', at: new Date().toISOString() });
     }
+  }
+
+  private transaction(work: () => void): void {
+    this.db.exec('BEGIN');
+    try {
+      work();
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  addAnalysis(a: Analysis, image: Uint8Array): void {
+    this.transaction(() => {
+      this.db.prepare('INSERT INTO images (id, data) VALUES (?, ?)').run(a.id, image);
+      this.analyses.put(a);
+    });
+  }
+
+  removeAnalysis(id: string): void {
+    this.transaction(() => {
+      this.db.prepare('DELETE FROM images WHERE id = ?').run(id);
+      this.analyses.remove(id);
+    });
+  }
+
+  getImage(id: string): Uint8Array | null {
+    const row = this.db.prepare('SELECT data FROM images WHERE id = ?').get(id) as { data: Uint8Array } | undefined;
+    return row?.data ?? null;
   }
 
   /** Kategori-id:n i visningsordning. */

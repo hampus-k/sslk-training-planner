@@ -9,6 +9,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { canManage, cookieAttrs, inMyGroups, readSigned, signData, tokenFromRequest, type CurrentUser } from './auth.js';
+import { removeRiderFromAnalyses } from './analyses.js';
 import { HttpError, type Router } from './http.js';
 import { GROUPS, isValidId, parseGroups, parseYoutubeId, ValidationError, type Group } from './model.js';
 import type { Store } from './store.js';
@@ -252,6 +253,7 @@ export function addRiderRoutes(r: Router): void {
       if (v.riderIds.length === 0 && v.groups.length === 0) ctx.store.videos.remove(v.id);
       else ctx.store.videos.put(v);
     }
+    removeRiderFromAnalyses(ctx.store, rider.id);
     return { status: 204 };
   });
 

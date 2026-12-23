@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnalysisCard } from '../components/AnalysisCard';
 import { VideoEmbed } from '../components/VideoEmbed';
-import { api, type MyVideo } from '../lib/api';
+import { api, type MyAnalysis, type MyVideo } from '../lib/api';
 import { longDate } from '../lib/dates';
 import { riderLogout, useRiders } from '../lib/rider';
 import { groupPath } from '../lib/useGroup';
@@ -10,12 +11,14 @@ import { groupPath } from '../lib/useGroup';
 export function MyVideosPage() {
   const { loading, riders } = useRiders();
   const [videos, setVideos] = useState<MyVideo[] | null>(null);
+  const [analyses, setAnalyses] = useState<MyAnalysis[]>([]);
   const [error, setError] = useState<string | null>(null);
   const ids = riders.map((r) => r.id).join(',');
 
   useEffect(() => {
     if (!ids) return setVideos([]);
     api.myVideos().then(setVideos).catch((e: Error) => setError(e.message));
+    api.myAnalyses().then(setAnalyses).catch((e: Error) => setError(e.message));
   }, [ids]);
 
   if (loading) return <main className="page"><p className="muted">Laddar…</p></main>;
@@ -54,11 +57,24 @@ export function MyVideosPage() {
 
       {error && <p className="alert">{error}</p>}
       {!videos && !error && <p className="muted">Hämtar filmer…</p>}
-      {videos?.length === 0 && (
+      {videos?.length === 0 && analyses.length === 0 && (
         <div className="card empty-card">
           <h2>Inga filmer än</h2>
           <p>När tränarna lägger upp filmer där du är med syns de här.</p>
         </div>
+      )}
+      {analyses.length > 0 && (
+        <>
+          <h2 className="section-title">BILDER FRÅN TRÄNAREN · {analyses.length}</h2>
+          <div className="exercise-list analysis-list">
+            {analyses.map((a) => (
+              <AnalysisCard key={a.id} a={a} meta={`${longDate(a.date)}${riders.length > 1 ? ` · ${a.for.join(', ')}` : ''}`}>
+                {a.sessionId && <Link className="small" to={`${groupPath(group)}?pass=${a.sessionId}`}>Passet: {a.sessionTitle}</Link>}
+              </AnalysisCard>
+            ))}
+          </div>
+          {!!videos?.length && <h2 className="section-title">FILMER · {videos.length}</h2>}
+        </>
       )}
       <div className="exercise-list">
         {videos?.map((v) => (
