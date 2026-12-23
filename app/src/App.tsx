@@ -58,7 +58,7 @@ export function App() {
         <Route path="/tranare/mallar" element={<TemplatesPage />} />
         <Route path="/tranare/akare" element={<RidersPage />} />
         <Route path="/tranare/filmer" element={<VideosPage />} />
-        <Route path="/tranare/bildanalys/:id" element={<AnalysisPage />} />
+        <Route path="/tranare/akaranalys/:id" element={<AnalysisPage />} />
         <Route path="/mina-filmer" element={<MyVideosPage />} />
         <Route path="/a/:key" element={<RiderLinkPage />} />
         <Route path="/tranare/mallar/:id" element={<TemplateEditor />} />

@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth';
 import { nowInSweden } from '../lib/dates';
 import type { Picture } from '../lib/picture';
 
-/** Tränare: ny bildanalys (/ny, med ?pass= eller ?film= som förval) eller ändra en befintlig. */
+/** Tränare: ny åkaranalys (/ny, med ?pass= eller ?film= som förval) eller ändra en befintlig. */
 export function AnalysisPage() {
   const { id = 'ny' } = useParams();
   const isNew = id === 'ny';
@@ -26,7 +26,7 @@ export function AnalysisPage() {
     Promise.all([api.riders(), api.sessions(), filmId ? api.videos() : [], isNew ? [] : api.analyses()])
       .then(([riders, sessions, videos, analyses]) => {
         const old = analyses.find((a) => a.id === id);
-        if (!isNew && !old) return setError('Bildanalysen finns inte längre.');
+        if (!isNew && !old) return setError('Åkaranalysen finns inte längre.');
         setData({ riders, sessions, film: videos.find((v) => v.id === filmId), old });
         if (old) setPicture({ src: analysisImageUrl(old.id), height: old.height });
       })
@@ -56,8 +56,8 @@ export function AnalysisPage() {
   return (
     <main className="page">
       <div className="toolbar">
-        <Link to={back} className="btn btn-ghost btn-small">← Bildanalyser</Link>
-        <h1 className="page-title">{isNew ? 'Ny bildanalys' : 'Ändra bildanalys'}</h1>
+        <Link to={back} className="btn btn-ghost btn-small">← Åkaranalyser</Link>
+        <h1 className="page-title">{isNew ? 'Ny åkaranalys' : 'Ändra åkaranalys'}</h1>
       </div>
       {error && <p className="alert">{error}</p>}
       {!data && !error && <p className="muted">Laddar…</p>}

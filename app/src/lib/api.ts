@@ -242,7 +242,7 @@ export interface Analysis extends AnalysisInput {
   createdAt: string;
 }
 
-/** Bildanalys som en inloggad åkare ser. */
+/** Åkaranalys som en inloggad åkare ser. */
 export interface MyAnalysis extends Omit<AnalysisInput, 'riderIds'> {
   id: string;
   height: number;

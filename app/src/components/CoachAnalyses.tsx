@@ -8,7 +8,7 @@ import { AnalysisCard } from './AnalysisCard';
 
 const UNDO_MS = 10000;
 
-/** Tränarens bildanalyser, alla eller från ett pass. Ta bort sker direkt, med Ångra en stund. */
+/** Tränarens åkaranalyser, alla eller från ett pass. Ta bort sker direkt, med Ångra en stund. */
 export function CoachAnalyses({ sessionId, names, refresh = 0 }: { sessionId?: string; names: Map<string, string>; refresh?: number }) {
   const [list, setList] = useState<Analysis[]>([]);
   const [removed, setRemoved] = useState<{ a: Analysis; image: string } | null>(null);
@@ -53,17 +53,17 @@ export function CoachAnalyses({ sessionId, names, refresh = 0 }: { sessionId?: s
   return (
     <section className="my-videos">
       <div className="toolbar">
-        <h2 className="section-title">BILDANALYSER · {shown.length}</h2>
-        <Link className="btn btn-ghost btn-small" to={`/tranare/bildanalys/ny${sessionId ? `?pass=${sessionId}` : ''}`}>Ny bildanalys</Link>
+        <h2 className="section-title">ÅKARANALYSER · {shown.length}</h2>
+        <Link className="btn btn-ghost btn-small" to={`/tranare/akaranalys/ny${sessionId ? `?pass=${sessionId}` : ''}`}>Ny åkaranalys</Link>
       </div>
       {error && <p className="alert">{error}</p>}
-      {!sessionId && shown.length === 0 && <p className="muted">Inga bildanalyser än. Ta en stillbild ur en film, rita på den och skicka till åkaren.</p>}
+      {!sessionId && shown.length === 0 && <p className="muted">Inga åkaranalyser än. Ta en stillbild ur en film, rita på den och skicka till åkaren.</p>}
       <div className="exercise-list analysis-list">
         {shown.map((a) => (
           <AnalysisCard key={a.id} a={a} meta={longDate(a.date)}>
             <p className="small">Ses av: {a.riderIds.map((id) => names.get(id) ?? '?').join(', ')}</p>
             <div className="video-actions">
-              <Link className="small" to={`/tranare/bildanalys/${a.id}`}>Ändra</Link>
+              <Link className="small" to={`/tranare/akaranalys/${a.id}`}>Ändra</Link>
               <button type="button" className="video-remove" onClick={() => remove(a)}><TrashIcon /> Ta bort</button>
             </div>
           </AnalysisCard>
@@ -71,7 +71,7 @@ export function CoachAnalyses({ sessionId, names, refresh = 0 }: { sessionId?: s
       </div>
       {removed && (
         <div className="undo-bar" role="status">
-          <span>Bildanalysen är borttagen.</span>
+          <span>Åkaranalysen är borttagen.</span>
           <button type="button" onClick={undo}>Ångra</button>
         </div>
       )}

@@ -393,7 +393,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .role-select select { min-height: 36px; padding: 4px 8px; font-size: 14px; width: auto; }
 .toggle:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* ---------- Bildanalys ---------- */
+/* ---------- Åkaranalys ---------- */
 .mark-red { --mark: #d5122f; }
 .mark-yellow { --mark: #f2b600; }
 .mark-blue { --mark: #1668c7; }

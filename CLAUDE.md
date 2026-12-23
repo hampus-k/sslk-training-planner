@@ -35,7 +35,7 @@ Behörigheter kontrolleras alltid på servern (`server/src/auth.ts`, `routes.ts`
 - **Instagram**: bara publika inlägg/Reels via Instagrams officiella inbäddning (`instagram.com/…/embed`), laddas först vid tryck.
 - **Filmer på åkare**: olistade YouTube-länkar, kopplas till åkare och/eller hela grupper, valfritt till ett pass.
   Åkarnas API får aldrig avslöja andra åkares namn. Ta bort film = direkt med *Ångra* i 10 s.
-- **Bildanalys**: stillbild ur en lokal film eller en skärmdump (aldrig ur YouTube-spelaren), med streck och kommentar.
+- **Åkaranalys**: stillbild ur en lokal film eller en skärmdump (aldrig ur YouTube-spelaren), med streck och kommentar.
   Bilden lagras i databasen (tabellen `images`), strecken som koordinater. Delas bara med valda åkare, aldrig hela grupper.
 - **Tävlingslik bana** (0–100 % per pass) visas bara för tränare, aldrig för åkare. Totalen per grupp viktas på
   passens längd; säsong = 1 augusti–31 juli.

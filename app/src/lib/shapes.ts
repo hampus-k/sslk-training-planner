@@ -1,4 +1,4 @@
-// Markeringar på en bildanalys. Bildens bredd är alltid 1000 enheter, så att strecken
+// Markeringar på en åkaranalys. Bildens bredd är alltid 1000 enheter, så att strecken
 // hamnar rätt oavsett skärmstorlek.
 export type ShapeType = 'line' | 'arrow' | 'circle';
 export type ShapeColor = 'red' | 'yellow' | 'blue';

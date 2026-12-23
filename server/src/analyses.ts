@@ -1,8 +1,8 @@
-// Bildanalyser: en stillbild med streck och markeringar och en kort kommentar till åkaren.
+// Åkaranalyser: en stillbild med streck och markeringar och en kort kommentar till åkaren.
 //
 // Bilden (JPEG, förminskad i telefonen) ligger i en egen tabell. Strecken sparas som
 // koordinater, skilda från bilden, så att de går att ändra i efterhand.
-// En bildanalys delas bara med utvalda åkare, aldrig med en hel grupp.
+// En åkaranalys delas bara med utvalda åkare, aldrig med en hel grupp.
 import { randomUUID } from 'node:crypto';
 import { canManage, inMyGroups, type CurrentUser } from './auth.js';
 import { HttpError, type Router } from './http.js';
@@ -40,8 +40,8 @@ export interface Analysis {
   createdAt: string;
 }
 
-const notFound = () => new HttpError(404, 'Bildanalysen finns inte');
-const denied = () => new HttpError(403, 'Du kan bara hantera bildanalyser för åkare i dina grupper');
+const notFound = () => new HttpError(404, 'Åkaranalysen finns inte');
+const denied = () => new HttpError(403, 'Du kan bara hantera åkaranalyser för åkare i dina grupper');
 
 function text(v: unknown, field: string, max: number): string {
   if (v === undefined || v === null) return '';
@@ -115,7 +115,7 @@ function riderAnalysis(a: Analysis, mine: Rider[], store: Store) {
   };
 }
 
-/** När ett pass tas bort ligger bildanalyserna kvar, men utan koppling till passet. */
+/** När ett pass tas bort ligger åkaranalyserna kvar, men utan koppling till passet. */
 export function unlinkSessionAnalyses(store: Store, sessionId: string): void {
   for (const a of store.analyses.list()) {
     if (a.sessionId !== sessionId) continue;

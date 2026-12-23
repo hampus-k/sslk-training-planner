@@ -45,9 +45,9 @@ export function VideosPage() {
         <h1 className="page-title">Filmer</h1>
         {!editing && !showAnalyses && <button className="btn btn-primary" onClick={() => setEditing('new')}>Ny film</button>}
       </div>
-      <nav className="coach-nav view-tabs" aria-label="Filmer eller bildanalyser">
+      <nav className="coach-nav view-tabs" aria-label="Filmer eller åkaranalyser">
         <Link to="/tranare/filmer" aria-current={showAnalyses ? undefined : 'page'}>Filmer</Link>
-        <Link to="/tranare/filmer?vy=bilder" aria-current={showAnalyses ? 'page' : undefined}>Bildanalyser</Link>
+        <Link to="/tranare/filmer?vy=bilder" aria-current={showAnalyses ? 'page' : undefined}>Åkaranalyser</Link>
       </nav>
       {showAnalyses ? <CoachAnalyses names={riderName} /> : <>
       <p className="muted small">

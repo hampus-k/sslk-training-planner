@@ -65,7 +65,7 @@ export class Store {
   readonly riders: Collection<Rider>;
   readonly videos: Collection<Video>;
   readonly categories: Collection<Category>;
-  /** Bildanalyser. Skapas och tas bort med addAnalysis/removeAnalysis, så att bilden följer med. */
+  /** Åkaranalyser. Skapas och tas bort med addAnalysis/removeAnalysis, så att bilden följer med. */
   readonly analyses: Collection<Analysis>;
   /** Markeringar för engångsuppdateringar av innehåll */
   private readonly meta: Collection<{ id: string; at: string }>;

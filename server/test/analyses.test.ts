@@ -40,7 +40,7 @@ const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
 const dataUrl = (b: Buffer) => `data:image/jpeg;base64,${b.toString('base64')}`;
 const line = { type: 'line', color: 'red', x1: 100, y1: 200.4, x2: 300, y2: 400 };
 
-test('bildanalys: behörighet, åkarens vy och borttagning', async () => {
+test('åkaranalys: behörighet, åkarens vy och borttagning', async () => {
   const admin = (await call('POST', '/api/auth/login', { username: 'admin', password: 'admin1' })).cookie;
   for (const [username, group] of [['anna', 'U14'], ['bo', 'U16']]) {
     await call('POST', '/api/users', { username, password: 'hemligt1', groups: [group] }, admin);

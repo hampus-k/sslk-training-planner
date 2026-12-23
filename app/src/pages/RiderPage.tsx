@@ -216,7 +216,7 @@ function CoachSessionVideos({ sessionId, videos, names, onHide, onReload }: {
               <p className="small">Ses av: {[...v.groups.map((g) => `hela ${g}`), ...v.riderIds.map((id) => names.get(id) ?? '?')].join(', ')}</p>
               <div className="video-actions">
                 <Link className="small" to={`/tranare/filmer?pass=${sessionId}`}>Ändra filmer</Link>
-                <Link className="small" to={`/tranare/bildanalys/ny?pass=${sessionId}&film=${v.id}`}>Bildanalys</Link>
+                <Link className="small" to={`/tranare/akaranalys/ny?pass=${sessionId}&film=${v.id}`}>Åkaranalys</Link>
                 <button type="button" className="video-remove" onClick={() => del.remove(v)}>
                   <TrashIcon /> Ta bort
                 </button>
