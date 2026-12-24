@@ -17,6 +17,7 @@ import {
   type User,
 } from './auth.js';
 import { addAnalysisRoutes, unlinkSessionAnalyses } from './analyses.js';
+import { allowedOrigin } from './cors.js';
 import { HttpError, Router } from './http.js';
 import { addRiderRoutes, unlinkSession } from './riders.js';
 import { byOrder, nextCategoryColor, parseCategoryColor, GROUPS, isValidId, publicSession, parseCategoryLabel, parseGroups, parseExercise, parseSession, parseTemplate, RESERVED_CATEGORY_IDS, slugify, type Session } from './model.js';
@@ -52,10 +53,11 @@ export function createRouter(): Router {
       await pause(600); // bromsar gissningsförsök
       throw new HttpError(401, 'Fel användarnamn eller lösenord');
     }
-    return {
-      body: { username: user.username, role: user.role, groups: user.groups ?? [] },
-      headers: { 'Set-Cookie': loginCookie(req, createToken(user.username)) },
-    };
+    const me = { username: user.username, role: user.role, groups: user.groups ?? [] };
+    const token = createToken(user.username);
+    // En webbapp på en annan adress får inloggningen i svaret i stället för som cookie.
+    if (allowedOrigin(req)) return { body: { ...me, token } };
+    return { body: me, headers: { 'Set-Cookie': loginCookie(req, token) } };
   });
 
   r.add('POST', '/api/auth/logout', ({ req }) => ({ body: { ok: true }, headers: { 'Set-Cookie': logoutCookie(req) } }));

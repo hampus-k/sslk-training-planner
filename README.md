@@ -112,6 +112,8 @@ Därefter publiceras varje push till `main` automatiskt (efter att testerna gåt
 ## Inloggning
 
 - Lösenord sparas som scrypt-hash. Inloggningen hålls i en signerad HttpOnly-cookie i 30 dagar.
+- Webbappen AlpineCam ligger på en annan adress (`server/src/cors.ts`). Den får inloggningen i svaret från `/api/auth/login`
+  och skickar den som `Authorization: Bearer …`. Cookies tillåts aldrig därifrån.
 - Användaren slås upp vid varje anrop, så en borttagen användare loggas ut direkt.
 - Admin kan inte ta bort sig själv eller ta bort sin egen admin-roll.
 

@@ -1,6 +1,7 @@
 // Liten router på node:http – inga ramverk att installera eller hålla uppdaterade.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readToken, tokenFromRequest, type CurrentUser } from './auth.js';
+import { bearerToken, readToken, tokenFromRequest, type CurrentUser } from './auth.js';
+import { handleCors } from './cors.js';
 import { ValidationError } from './model.js';
 import type { Store } from './store.js';
 
@@ -59,6 +60,7 @@ export class Router {
 
   /** Returnerar false om ingen route matchade sökvägen. */
   async handle(req: IncomingMessage, res: ServerResponse, store: Store): Promise<boolean> {
+    if (handleCors(req, res)) return true;
     const url = new URL(req.url ?? '/', 'http://x');
     const matching = this.routes.filter((r) => r.pattern.test(url.pathname));
     if (matching.length === 0) return false;
@@ -73,7 +75,7 @@ export class Router {
     let cachedUser: CurrentUser | null | undefined;
     const user = () => {
       if (cachedUser !== undefined) return cachedUser;
-      const token = tokenFromRequest(req);
+      const token = bearerToken(req) ?? tokenFromRequest(req);
       const name = token ? readToken(token) : null;
       const u = name ? store.users.get(name) : null;
       cachedUser = u ? { username: u.username, role: u.role, groups: u.groups ?? [] } : null;
