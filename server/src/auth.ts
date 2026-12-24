@@ -125,6 +125,10 @@ export function tokenFromRequest(req: IncomingMessage, name = COOKIE): string | 
   return null;
 }
 
+/** Inloggningen från en webbapp på en annan adress, där cookien inte skickas med: `Authorization: Bearer <token>`. */
+export const bearerToken = (req: IncomingMessage): string | null =>
+  /^Bearer ([\w.-]+)$/.exec(req.headers.authorization ?? '')?.[1] ?? null;
+
 /** Signerar valfri JSON-data (används för åkarnas cookie). */
 export function signData(data: unknown): string {
   const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
